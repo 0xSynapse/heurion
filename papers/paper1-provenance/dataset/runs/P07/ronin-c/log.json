@@ -4,16 +4,16 @@
  "log": [
   {
    "task": "S2",
-   "turns": 17,
-   "hit_limit": false,
+   "turns": 30,
+   "hit_limit": true,
    "tool_calls": [
     {
      "tool": "open_document",
      "input": {
-      "path": "<bench>/out/P07/runs/ronin-c/work/manuscript.docx"
+      "path": "/Users/huizhao/Downloads/workspace/heurion/papers/paper1-provenance/dataset/runs/P07/ronin-c/work/manuscript.docx"
      },
      "error": false,
-     "output": "{\n  \"handle\": \"__default__\",\n  \"path\": \"<bench>/out/P07/runs/ronin-c/work/manuscript.docx\",\n  \"size_bytes\": 39493,\n  \"paragraph_count\": 497,\n  \"heading_count\": 7,\n  \"image_count\": 0,\n  \"comment_count\": 3,\n  \"parts\": [\n    \"[Content_Types].xml\",\n    \"docProps/core.xml\",\n    \"word/_rels/document.xml.rels\",\n    \"word/comments.xml\",\n    \"word/document.xml\",\n    \"word/settings.xml\",\n    \"word/styles.xml\"\n  ]\n}"
+     "output": "{\n  \"handle\": \"__default__\",\n  \"path\": \"/Users/huizhao/Downloads/workspace/heurion/papers/paper1-provenance/dataset/runs/P07/ronin-c/work/manuscript.docx\",\n  \"size_bytes\": 39493,\n  \"paragraph_count\": 497,\n  \"heading_count\": 7,\n  \"image_count\": 0,\n  \"comment_count\": 3,\n  \"parts\": [\n    \"[Content_Types].xml\",\n    \"docProps/core.xml\",\n    \"word/_rels/document.xml.rels\",\n    \"word/comments.xml\",\n    \"word/document.xml\",\n    \"word/settings.xml\",\n    \"word/styles.xml\"\n  ]\n}"
     },
     {
      "tool": "search_text",
@@ -24,6 +24,12 @@
      "output": "[\n  {\n    \"source\": \"document\",\n    \"paraId\": \"7A08B817\",\n    \"text\": \"Asthma is a complex syndrome characterized by increased bronchial reactivity and airway obstruction that can result in death . Approximately 8% of Americans have been diagnosed with asthma, representing 25 million people (1–2). Between 1980 and 2011, the prevalence of asthma in the United States (U.\",\n    \"matches\": null\n  }\n]"
     },
     {
+     "tool": "get_document_info",
+     "input": {},
+     "error": false,
+     "output": "{\n  \"path\": \"/Users/huizhao/Downloads/workspace/heurion/papers/paper1-provenance/dataset/runs/P07/ronin-c/work/manuscript.docx\",\n  \"size_bytes\": 39493,\n  \"paragraph_count\": 497,\n  \"heading_count\": 7,\n  \"image_count\": 0,\n  \"comment_count\": 3,\n  \"parts\": [\n    \"[Content_Types].xml\",\n    \"docProps/core.xml\",\n    \"word/_rels/document.xml.rels\",\n    \"word/comments.xml\",\n    \"word/document.xml\",\n    \"word/settings.xml\",\n    \"word/styles.xml\"\n  ]\n}"
+    },
+    {
      "tool": "get_paragraph",
      "input": {
       "para_id": "7A08B817"
@@ -32,12 +38,10 @@
      "output": "{\n  \"paraId\": \"7A08B817\",\n  \"style\": \"\",\n  \"text\": \"Asthma is a complex syndrome characterized by increased bronchial reactivity and airway obstruction that can result in death . Approximately 8% of Americans have been diagnosed with asthma, representing 25 million people (1–2). Between 1980 and 2011, the prevalence of asthma in the United States (U.S.) more than doubled and similar trends have been observed in other highly industrialized nations [1–3].\"\n}"
     },
     {
-     "tool": "get_runs",
-     "input": {
-      "para_id": "7A08B817"
-     },
+     "tool": "get_comments",
+     "input": {},
      "error": false,
-     "output": "[\n  {\n    \"run_idx\": 0,\n    \"text\": \"Asthma is a complex syndrome characterized by increased bronchial reactivity and airway obstruction that can result in death \",\n    \"bold\": false,\n    \"italic\": false,\n    \"font\": null,\n    \"size_pt\": null,\n    \"color\": null\n  },\n  {\n    \"run_idx\": 1,\n    \"text\": \". Approximately 8% of Americans have been diagnosed with asthma, representing 25 million people (1–2). Between 1980 and 2011, the prevalence of asthma in the United States (U.S.) more than doubled and similar trends have been observed in other highly industrialized nations \",\n    \"bold\": false,\n    \"italic\": false,\n    \"font\": null,\n    \"size_pt\": null,\n    \"color\": null\n  },\n  {\n    \"run_idx\": 2,\n    \"text\": \"\",\n    \"bold\": false,\n    \"italic\": false,\n    \"font\": null,\n    \"size_pt\": null,\n    \"color\": null\n  },\n  {\n    \"run_idx\": 3,\n    \"text\": \"\",\n    \"bold\": false,\n    \"italic\": false,\n    \"font\": null,\n    \"size_pt\": null,\n    \"color\": null\n  },\n  {\n    \"run_idx\": 4,\n    \"text\": \"\",\n    \"bold\": false,\n    \"italic\": false,\n    \"font\": null,\n    \"size_pt\": null,\n    \"color\": null\n  },\n  {\n    \"run_idx\": 5,\n    \"text\": \"\",\n    \"bold\": false,\n    \"italic\": false,\n    \"font\": null,\n    \"size_pt\": null,\n    \"color\": null\n  },\n  {\n    \"run_idx\": 6,\n    \"text\": \"\",\n    \"bold\": false,\n    \"italic\": false,\n    \"font\": null,\n    \"size_pt\": null,\n    \"color\": null\n  },\n  {\n    \"run_idx\": 7,\n    \"text\": \"\",\n    \"bold\": false,\n    \"italic\": false,\n    \"font\": null,\n    \"size_pt\": null,\n  "
+     "output": "[\n  {\n    \"id\": 0,\n    \"author\": \"M. Keller\",\n    \"date\": \"2026-11-05T09:37:00Z\",\n    \"text\": \"Please compare this with previous studies here.\"\n  },\n  {\n    \"id\": 1,\n    \"author\": \"M. Keller\",\n    \"date\": \"2026-11-05T16:36:00Z\",\n    \"text\": \"Please double-check this against the table.\"\n  },\n  {\n    \"id\": 2,\n    \"author\": \"M. Keller\",\n    \"date\": \"2026-11-05T17:54:00Z\",\n    \"text\": \"Abstract is over the word limit; we will trim at the end.\"\n  }\n]"
     },
     {
      "tool": "get_headings",
@@ -46,111 +50,242 @@
      "output": "[\n  {\n    \"level\": 1,\n    \"text\": \"Abstract\",\n    \"style\": \"Heading1\",\n    \"paraId\": \"53C4A146\"\n  },\n  {\n    \"level\": 1,\n    \"text\": \"Introduction\",\n    \"style\": \"Heading1\",\n    \"paraId\": \"4303EFD3\"\n  },\n  {\n    \"level\": 1,\n    \"text\": \"Methods\",\n    \"style\": \"Heading1\",\n    \"paraId\": \"333CA037\"\n  },\n  {\n    \"level\": 1,\n    \"text\": \"Results\",\n    \"style\": \"Heading1\",\n    \"paraId\": \"6F446C4B\"\n  },\n  {\n    \"level\": 1,\n    \"text\": \"Discussion\",\n    \"style\": \"Heading1\",\n    \"paraId\": \"3C286BE0\"\n  },\n  {\n    \"level\": 1,\n    \"text\": \"References\",\n    \"style\": \"Heading1\",\n    \"paraId\": \"3E6B4CE7\"\n  },\n  {\n    \"level\": 1,\n    \"text\": \"References\",\n    \"style\": \"Heading1\",\n    \"paraId\": \"321DD2FE\"\n  }\n]"
     },
     {
-     "tool": "xpath_query",
-     "input": {
-      "xpath": "//w:p[w:pPr/w:pStyle/@w:val='Heading1' or contains(w:pPr/w:pStyle/@w:val,'Heading')]"
-     },
+     "tool": "get_body_text",
+     "input": {},
      "error": false,
-     "output": "{\n  \"xpath\": \"//w:p[w:pPr/w:pStyle/@w:val='Heading1' or contains(w:pPr/w:pStyle/@w:val,'Heading')]\",\n  \"part\": \"word/document.xml\",\n  \"count\": 7,\n  \"returned\": 7,\n  \"results\": [\n    \"<w:p xmlns:w=\\\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\\\" xmlns:w14=\\\"http://schemas.microsoft.com/office/word/2010/wordml\\\" xmlns:r=\\\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\\\" xmlns:mc=\\\"http://schemas.openxmlformats.org/markup-compatibility/2006\\\" w14:paraId=\\\"53C4A146\\\" w14:textId=\\\"77777777\\\">\\n  <w:pPr>\\n    <w:pStyle w:val=\\\"Heading1\\\"/>\\n  </w:pPr>\\n  <w:r>\\n    <w:t xml:space=\\\"preserve\\\">Abstract</w:t>\\n  </w:r>\\n</w:p>\\n\",\n    \"<w:p xmlns:w=\\\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\\\" xmlns:w14=\\\"http://schemas.microsoft.com/office/word/2010/wordml\\\" xmlns:r=\\\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\\\" xmlns:mc=\\\"http://schemas.openxmlformats.org/markup-compatibility/2006\\\" w14:paraId=\\\"4303EFD3\\\" w14:textId=\\\"77777777\\\">\\n  <w:pPr>\\n    <w:pStyle w:val=\\\"Heading1\\\"/>\\n  </w:pPr>\\n  <w:r>\\n    <w:t xml:space=\\\"preserve\\\">Introduction</w:t>\\n  </w:r>\\n</w:p>\\n\",\n    \"<w:p xmlns:w=\\\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\\\" xmlns:w14=\\\"http://schemas.microsoft.com/office/word/2010/wordml\\\" xmlns:r=\\\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\\\" xmlns:mc=\\\"http://schemas.openxmlformats.org/markup-compatibility/2006\\\" w14:paraId=\\\"333CA037\\\" w14:textId="
-    },
-    {
-     "tool": "xpath_query",
-     "input": {
-      "xpath": "//w:p[@w14:paraId='7A08B817']"
-     },
-     "error": false,
-     "output": "{\n  \"xpath\": \"//w:p[@w14:paraId='7A08B817']\",\n  \"part\": \"word/document.xml\",\n  \"count\": 1,\n  \"returned\": 1,\n  \"results\": [\n    \"<w:p xmlns:w=\\\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\\\" xmlns:w14=\\\"http://schemas.microsoft.com/office/word/2010/wordml\\\" xmlns:r=\\\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\\\" xmlns:mc=\\\"http://schemas.openxmlformats.org/markup-compatibility/2006\\\" w14:paraId=\\\"7A08B817\\\" w14:textId=\\\"77777777\\\">\\n  <w:pPr>\\n    <w:spacing w:line=\\\"360\\\" w:lineRule=\\\"auto\\\"/>\\n  </w:pPr>\\n  <w:r>\\n    <w:t xml:space=\\\"preserve\\\">Asthma is a complex syndrome characterized by increased bronchial reactivity and airway obstruction that can result in death </w:t>\\n  </w:r>\\n  <w:r>\\n    <w:t xml:space=\\\"preserve\\\">. Approximately 8% of Americans have been diagnosed with asthma, representing 25 million people (1&#8211;2). Between 1980 and 2011, the prevalence of asthma in the United States (U.S.) more than doubled and similar trends have been observed in other highly industrialized nations </w:t>\\n  </w:r>\\n  <w:r>\\n    <w:fldChar w:fldCharType=\\\"begin\\\">\\n      <w:fldData xml:space=\\\"preserve\\\">PEVuZE5vdGU+PENpdGU+PEF1dGhvcj5FZGVyPC9BdXRob3I+PFllYXI+MjAwNjwvWWVhcj48UmVj\\nTnVtPjI8L1JlY051bT48RGlzcGxheVRleHQ+WzHigJMzXTwvRGlzcGxheVRleHQ+PHJlY29yZD48\\ncmVjLW51bWJlcj4yPC9yZWMtbnVtYmVyPjxmb3JlaWduLWtleXM+PGtleSBhcHA9IkVOIiBkYi1p\\nZD0ibzF0ZTE4d3g5ajBkOXhuZHN0bGtrZXM2OHhneWVpN2kiIHRpbWVzdGFtcD0iMTcwMDAwMDAw\\nMCI+Mjwva2V5PjwvZm9yZWl"
+     "output": "{\n  \"body\": \"The association between Toxoplasma gondii infection and asthma in the United States: A cross-sectional survey analysis\\nAbstract\\nThe hygiene hypothesis proposes that declining exposure to microbial influences early in life is implicated in the rising trend of allergy and asthma in high-income societies. Approximately 8% of Americans have been diagnosed with asthma, representing 25 million people, and understanding how the human microbiome affects asthma could help guide exposure recommendations or microbe-based therapeutics. Toxoplasma gondii is a common gastro-intestinal microorganism that may modulate immune function. We used a cross-sectional study design to examine a public database of U.S. residents aged 6–80 years or older from the 2012–2014 survey cycles of the American National Health and Nutrition Examination Survey (NHANES) to construct an ordinal logistic regression model of the relationship between T. gondii infection and asthma. Of the 12,620 subjects tested for T. gondii infection, 89.2% were seronegative and 10.8% seropositive. No asthma was reported by 83.5% of subjects, while 16.5% reported varying degrees of asthma severity. We detected no significant association between T. gondii infection and asthma. While the unadjusted regression model suggested a small protective effect of T. gondii on asthma (OR = 0.90; 95% CI = 0.83–0.97), no effect was detected when the model was adjusted for key demographic factors (OR = 1.00, 95% CI = 0.91–1.10). Whil"
     },
     {
      "tool": "search_text",
      "input": {
-      "query": "Publications"
+      "query": "References"
+     },
+     "error": false,
+     "output": "[\n  {\n    \"source\": \"document\",\n    \"paraId\": \"3E6B4CE7\",\n    \"text\": \"References\",\n    \"matches\": null\n  },\n  {\n    \"source\": \"document\",\n    \"paraId\": \"321DD2FE\",\n    \"text\": \"References\",\n    \"matches\": null\n  },\n  {\n    \"source\": \"document\",\n    \"paraId\": \"58939D77\",\n    \"text\": \"29.Prior HHS poverty guidelines and federal register references. ASPE; [Internet]. [cited 2023 Oct 15]. 2023.\",\n    \"matches\": null\n  }\n]"
+    },
+    {
+     "tool": "xpath_query",
+     "input": {
+      "xpath": "//w:p[w:pPr/w:pStyle/@w:val='Heading1']/following-sibling::w:p[1]/w:r/w:t"
+     },
+     "error": false,
+     "output": "{\n  \"xpath\": \"//w:p[w:pPr/w:pStyle/@w:val='Heading1']/following-sibling::w:p[1]/w:r/w:t\",\n  \"part\": \"word/document.xml\",\n  \"count\": 55,\n  \"returned\": 50,\n  \"results\": [\n    \"<w:t xmlns:w=\\\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\\\" xmlns:r=\\\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\\\" xmlns:w14=\\\"http://schemas.microsoft.com/office/word/2010/wordml\\\" xmlns:mc=\\\"http://schemas.openxmlformats.org/markup-compatibility/2006\\\" xml:space=\\\"preserve\\\">The hygiene hypothesis proposes that declining exposure to microbial influences early in life is implicated in the rising trend of allergy and asthma in high-income societies. </w:t>\\n\",\n    \"<w:t xmlns:w=\\\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\\\" xmlns:r=\\\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\\\" xmlns:w14=\\\"http://schemas.microsoft.com/office/word/2010/wordml\\\" xmlns:mc=\\\"http://schemas.openxmlformats.org/markup-compatibility/2006\\\" xml:space=\\\"preserve\\\">Approximately 8% of Americans have been diagnosed with asthma, representing 25 million people, and understanding how the human microbiome affects asthma could help guide exposure recommendations or microbe-based therapeutics.</w:t>\\n\",\n    \"<w:t xmlns:w=\\\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\\\" xmlns:r=\\\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\\\" xmlns:w14=\\\"http://schemas.microsoft.com/office/word/2010/wordml\\\" xmlns:mc=\\\"http://schemas."
+    },
+    {
+     "tool": "search_text",
+     "input": {
+      "query": "Fenoy"
+     },
+     "error": false,
+     "output": "[\n  {\n    \"source\": \"document\",\n    \"paraId\": \"55ED08FE\",\n    \"text\": \"Toxoplasma gondii is an obligate intracellular gastro-intestinal protozoan, and nearly ubiquitous microorganism, whose definitive host is cats. People become infected with T. gondii through indirect fecal-oral transmission or consumption of undercooked meat. About 12% of the U.S. population is infec\",\n    \"matches\": null\n  },\n  {\n    \"source\": \"document\",\n    \"paraId\": \"38B620E2\",\n    \"text\": \"5.Fenoy IM, Sánchez VR, Soto AS, Picchio MS, Martin V, Goldman A. Toxoplasma gondii infection modulate systemic allergic immune response in BALB/c mice. Exp Parasitol. 2015;154:47-50. doi:10.1016/j.exppara.2015.04.001\",\n    \"matches\": null\n  },\n  {\n    \"source\": \"document\",\n    \"paraId\": \"7984647A\",\n    \"text\": \"8.Fenoy I, Giovannoni M, Batalla E, Martin V, Frank FM, Piazzon I. Toxoplasma gondii infection blocks the development of allergic airway inflammation in BALB/c mice. Clin Exp Immunol. 2009;155:275-84. doi:10.1111/j.1365-2249.2008.03813.x\",\n    \"matches\": null\n  }\n]"
+    },
+    {
+     "tool": "search_text",
+     "input": {
+      "query": "GINA|Global Initiative for Asthma|National Asthma Education",
+      "regex": true
      },
      "error": false,
      "output": "[]"
     },
     {
-     "tool": "xpath_query",
+     "tool": "search_text",
      "input": {
-      "xpath": "//w:p[preceding-sibling::w:p[w:pPr/w:pStyle/@w:val='Heading1'][w:r/w:t='References']]"
+      "query": "^[1-4]\\.",
+      "regex": true
      },
      "error": false,
-     "output": "{\n  \"xpath\": \"//w:p[preceding-sibling::w:p[w:pPr/w:pStyle/@w:val='Heading1'][w:r/w:t='References']]\",\n  \"part\": \"word/document.xml\",\n  \"count\": 39,\n  \"returned\": 39,\n  \"results\": [\n    \"<w:p xmlns:w=\\\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\\\" xmlns:w14=\\\"http://schemas.microsoft.com/office/word/2010/wordml\\\" xmlns:r=\\\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\\\" xmlns:mc=\\\"http://schemas.openxmlformats.org/markup-compatibility/2006\\\" w14:paraId=\\\"321DD2FE\\\" w14:textId=\\\"77777777\\\">\\n  <w:pPr>\\n    <w:pStyle w:val=\\\"Heading1\\\"/>\\n  </w:pPr>\\n  <w:r>\\n    <w:t xml:space=\\\"preserve\\\">References</w:t>\\n  </w:r>\\n</w:p>\\n\",\n    \"<w:p xmlns:w=\\\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\\\" xmlns:w14=\\\"http://schemas.microsoft.com/office/word/2010/wordml\\\" xmlns:r=\\\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\\\" xmlns:mc=\\\"http://schemas.openxmlformats.org/markup-compatibility/2006\\\" w14:paraId=\\\"6A0E39A1\\\" w14:textId=\\\"77777777\\\">\\n  <w:pPr>\\n    <w:pStyle w:val=\\\"EndNoteBibliography\\\"/>\\n    <w:ind w:left=\\\"720\\\" w:hanging=\\\"720\\\"/>\\n  </w:pPr>\\n  <w:r>\\n    <w:fldChar w:fldCharType=\\\"begin\\\"/>\\n  </w:r>\\n  <w:r>\\n    <w:instrText xml:space=\\\"preserve\\\"> ADDIN EN.REFLIST </w:instrText>\\n  </w:r>\\n  <w:r>\\n    <w:fldChar w:fldCharType=\\\"separate\\\"/>\\n  </w:r>\\n  <w:r>\\n    <w:t xml:space=\\\"preserve\\\">1.</w:t>\\n  </w:r>\\n  <w:r>\\n    <w:tab/>\\n  </w:r>\\n  <w:r>\\n    <w:rPr>\\n      <w:noProof/>\\n   "
-    },
-    {
-     "tool": "xpath_query",
-     "input": {
-      "xpath": "//w:p[w:pPr/w:pStyle/@w:val='EndNoteBibliography']/w:r[1]/w:t/text()"
-     },
-     "error": false,
-     "output": "{\n  \"xpath\": \"//w:p[w:pPr/w:pStyle/@w:val='EndNoteBibliography']/w:r[1]/w:t/text()\",\n  \"part\": \"word/document.xml\",\n  \"count\": 37,\n  \"returned\": 37,\n  \"results\": [\n    \"2.\",\n    \"3.\",\n    \"4.\",\n    \"5.\",\n    \"6.\",\n    \"7.\",\n    \"8.\",\n    \"9.\",\n    \"10.\",\n    \"11.\",\n    \"12.\",\n    \"13.\",\n    \"14.\",\n    \"15.\",\n    \"16.\",\n    \"17.\",\n    \"18.\",\n    \"19.\",\n    \"20.\",\n    \"21.\",\n    \"22.\",\n    \"23.\",\n    \"24.\",\n    \"25.\",\n    \"26.\",\n    \"27.\",\n    \"28.\",\n    \"29.\",\n    \"30.\",\n    \"31.\",\n    \"32.\",\n    \"33.\",\n    \"34.\",\n    \"35.\",\n    \"36.\",\n    \"37.\",\n    \"38.\"\n  ]\n}"
-    },
-    {
-     "tool": "literature_search",
-     "input": {
-      "query": "Global strategy for asthma management and prevention GINA executive summary definition airway hyperresponsiveness"
-     },
-     "error": false,
-     "output": "- Levy ML, Bacharier LB, Bateman E, Boulet LP, Brightling C, Buhl R, Brusselle G, Cruz AA, Drazen JM, Duijts L, Fleming L, Key recommendations for primary care from the 2022 Global Initiative for Asthma (GINA) update. NPJ primary care respiratory medicine 2023. DOI: 10.1038/s41533-023-00330-1 PMID: 36754956\n  摘要：The Global Initiative for Asthma (GINA) was established in 1993 by the World Health Organization and the US National Heart Lung and Blood Institute to improve asthma awareness, prevention and management worldwide. GINA develops and publishes evidence-based, annually updated resources for clinicians. GINA guidance is adopted by national asthma guidelines in many countries, adapted to fit local healthcare systems, practices, and resource availability. GINA is independent of industry, funded by the sale and licensing of its materials. This review summarizes key practical guidance for primary care from the 2022 GINA strategy report. It provides guidance on confirming the diagnosis of asthma using spirometry or peak expiratory flow. GINA recommends that all adults, adolescents and most children with asthma should receive inhaled corticosteroid (ICS)-containing therapy to reduce the risk of severe exacerbations, either taken regularly, or (for adults and adolescents with \"mild\" asthma) as combination ICS-formoterol taken as needed for symptom relief. For patients with moderate-severe asthma, the preferred regimen is maintenance-and-reliever therapy (MART) with ICS-formotero"
-    },
-    {
-     "tool": "fetch_abstract",
-     "input": {
-      "id": "10.1164/rccm.202109-2205pp"
-     },
-     "error": false,
-     "output": "- Reddel HK, Bacharier LB, Bateman ED, Brightling CE, Brusselle GG, Buhl R, Cruz AA, Duijts L, Drazen JM, FitzGerald JM, F Global Initiative for Asthma Strategy 2021: Executive Summary and Rationale for Key Changes. American journal of respiratory and critical care medicine 2022. DOI: 10.1164/rccm.202109-2205pp PMID: 34658302\n  摘要：The Global Initiative for Asthma (GINA) Strategy Report provides clinicians with an annually updated evidence-based strategy for asthma management and prevention, which can be adapted for local circumstances (e.g., medication availability). This article summarizes key recommendations from GINA 2021, and the evidence underpinning recent changes. GINA recommends that asthma in adults and adolescents should not be treated solely with short-acting  β  2 -agonist (SABA), because of the risks of SABA-only treatment and SABA overuse, and evidence for benefit of inhaled corticosteroids (ICS). Large trials show that as-needed combination ICS-formoterol reduces severe exacerbations by ⩾60% in mild asthma compared with SABA alone, with similar exacerbation, symptom, lung function, and inflammatory outcomes as daily ICS plus as-needed SABA. Key changes in GINA 2021 include division of the treatment figure for adults and adolescents into two tracks. Track 1 (preferred) has low-dose ICS-formoterol as the reliever at all steps: as needed only in Steps 1-2 (mild asthma), and with daily maintenance ICS-formoterol (maintenance-and-reliever therapy, \"MART\") in Steps 3"
+     "output": "[\n  {\n    \"source\": \"document\",\n    \"paraId\": \"283108FE\",\n    \"text\": \"2.85 (1.68)\",\n    \"matches\": [\n      {\n        \"start\": 0,\n        \"end\": 2,\n        \"match\": \"2.\"\n      }\n    ]\n  },\n  {\n    \"source\": \"document\",\n    \"paraId\": \"43DD1C38\",\n    \"text\": \"2.89 (1.67)\",\n    \"matches\": [\n      {\n        \"start\": 0,\n        \"end\": 2,\n        \"match\": \"2.\"\n      }\n    ]\n  },\n  {\n    \"source\": \"document\",\n    \"paraId\": \"31966187\",\n    \"text\": \"2.82(1.70)\",\n    \"matches\": [\n      {\n        \"start\": 0,\n        \"end\": 2,\n        \"match\": \"2.\"\n      }\n    ]\n  },\n  {\n    \"source\": \"document\",\n    \"paraId\": \"323479E9\",\n    \"text\": \"2.60(1.78)\",\n    \"matches\": [\n      {\n        \"start\": 0,\n        \"end\": 2,\n        \"match\": \"2.\"\n      }\n    ]\n  },\n  {\n    \"source\": \"document\",\n    \"paraId\": \"71A7A6C8\",\n    \"text\": \"2.73(1.68)\",\n    \"matches\": [\n      {\n        \"start\": 0,\n        \"end\": 2,\n        \"match\": \"2.\"\n      }\n    ]\n  },\n  {\n    \"source\": \"document\",\n    \"paraId\": \"26412F22\",\n    \"text\": \"1.86(1.38)\",\n    \"matches\": [\n      {\n        \"start\": 0,\n        \"end\": 2,\n        \"match\": \"1.\"\n      }\n    ]\n  },\n  {\n    \"source\": \"document\",\n    \"paraId\": \"280839E0\",\n    \"text\": \"1.24 (0.96-1.60)\",\n    \"matches\": [\n      {\n        \"start\": 0,\n        \"end\": 2,\n        \"match\": \"1.\"\n      }\n    ]\n  },\n  {\n    \"source\": \"document\",\n    \"paraId\": \"602DBF87\",\n    \"text\": \"1.31 (0.95-1.81)\",\n    \"matches\": [\n      {\n        \"start\": 0,\n        \"end\": 2,\n        \"match\": \"1.\"\n      }\n    ]\n "
     },
     {
      "tool": "search_text",
      "input": {
-      "query": "Global Initiative"
+      "query": "^(1[0-9]|2[0-9]|3[0-9])\\.[A-Z]",
+      "regex": true
+     },
+     "error": false,
+     "output": "[\n  {\n    \"source\": \"document\",\n    \"paraId\": \"3C2C3A02\",\n    \"text\": \"10.MacKenzie JR, Mattes J, Dent LA, Foster PS. Eosinophils promote allergic disease of the lung by regulating CD4(+) Th2 lymphocyte function. J Immunol. 2001;167:3146-55. doi:10.4049/jimmunol.167.6.3146\",\n    \"matches\": [\n      {\n        \"start\": 0,\n        \"end\": 4,\n        \"match\": \"10.M\"\n      }\n    ]\n  },\n  {\n    \"source\": \"document\",\n    \"paraId\": \"54D9474F\",\n    \"text\": \"11.NHANES Questionnaires, Datasets, and Related Documentation. [cited 2023 Oct 15]. Available from: https://wwwn.cdc.gov/nchs/nhanes//. 2023.\",\n    \"matches\": [\n      {\n        \"start\": 0,\n        \"end\": 4,\n        \"match\": \"11.N\"\n      }\n    ]\n  },\n  {\n    \"source\": \"document\",\n    \"paraId\": \"78B9D2CC\",\n    \"text\": \"12.Government of Canada IAP on RE. Tri-Council Policy Statement: ethical conduct for research involving humans – TCPS 2 (2018); 2019. [cited 2023 Oct 11]. 2018.\",\n    \"matches\": [\n      {\n        \"start\": 0,\n        \"end\": 4,\n        \"match\": \"12.G\"\n      }\n    ]\n  },\n  {\n    \"source\": \"document\",\n    \"paraId\": \"40CD0F96\",\n    \"text\": \"13.Human Research Policy. 2019.\",\n    \"matches\": [\n      {\n        \"start\": 0,\n        \"end\": 4,\n        \"match\": \"13.H\"\n      }\n    ]\n  },\n  {\n    \"source\": \"document\",\n    \"paraId\": \"16E998CD\",\n    \"text\": \"14.Montoya JG. Laboratory diagnosis of Toxoplasma gondii infection and toxoplasmosis. J Infect Dis. 2002;185:Suppl. doi:10.1086/338827\",\n    \"matches\": [\n      {\n        \"start\": 0,\n "
+    },
+    {
+     "tool": "search_text",
+     "input": {
+      "query": "^(3[89]|4[0-9])\\.[A-Z]",
+      "regex": true
      },
      "error": false,
      "output": "[]"
-    },
-    {
-     "tool": "xpath_query",
-     "input": {
-      "xpath": "//w:p[w14:paraId='3E6B4CE7']/following-sibling::w:p[preceding-sibling::w:p[@w14:paraId='3E6B4CE7'] and not(preceding-sibling::w:p[@w14:paraId='321DD2FE'])]"
-     },
-     "error": false,
-     "output": "{\n  \"xpath\": \"//w:p[w14:paraId='3E6B4CE7']/following-sibling::w:p[preceding-sibling::w:p[@w14:paraId='3E6B4CE7'] and not(preceding-sibling::w:p[@w14:paraId='321DD2FE'])]\",\n  \"part\": \"word/document.xml\",\n  \"count\": 0,\n  \"returned\": 0,\n  \"results\": []\n}"
-    },
-    {
-     "tool": "xpath_query",
-     "input": {
-      "xpath": "//w:p[w:pPr/w:pStyle/@w:val='EndNoteBibliography'][last()]/@w14:paraId"
-     },
-     "error": false,
-     "output": "{\n  \"xpath\": \"//w:p[w:pPr/w:pStyle/@w:val='EndNoteBibliography'][last()]/@w14:paraId\",\n  \"part\": \"word/document.xml\",\n  \"count\": 1,\n  \"returned\": 1,\n  \"results\": [\n    \"21ACF0FE\"\n  ]\n}"
     },
     {
      "tool": "get_paragraph",
      "input": {
-      "para_id": "21ACF0FE"
+      "para_id": "321DD2FE"
      },
      "error": false,
-     "output": "{\n  \"paraId\": \"21ACF0FE\",\n  \"style\": \"EndNoteBibliography\",\n  \"text\": \"38.von Mutius E. Allergies, infections and the hygiene hypothesis--the epidemiological evidence. Immunobiology. 2007;212:433-9. doi:10.1016/j.imbio.2007.03.002\"\n}"
+     "output": "{\n  \"paraId\": \"321DD2FE\",\n  \"style\": \"Heading1\",\n  \"text\": \"References\"\n}"
+    },
+    {
+     "tool": "literature_search",
+     "input": {
+      "query": "asthma complex syndrome bronchial hyperresponsiveness airway obstruction fatal definition"
+     },
+     "error": false,
+     "output": "- Fernando M, King GG. Asthma: From Phenotypes to Endotypes-Beyond Type 2 Inflammation. Respirology (Carlton, Vic.) 2026. DOI: 10.1002/resp.70322 PMID: 42839791\n  摘要：Asthma is a heterogeneous syndrome featuring variable pathophysiology, clinical presentation and treatment response. This review examines a comprehensive endotype-phenotype framework for asthma assessment with an emphasis on characteristics beyond T2 inflammatory status alone. Endo-phenotype assessment can be performed across three domains: clinical (symptoms, exacerbations, co-morbidities), structural and physiological, and inflammatory endotype. The clinical domain includes mucus hypersecretion, perception of airway narrowing, and obesity-related asthma. Airway remodelling is the central, structural endo-phenotype that defines asthma, given its relationship with fixed airflow limitation, airway hyperresponsiveness, small airway dysfunction, lung function decline, and asthma severity. However, it is the most difficult parameter to measure, and it is increasingly recognised that there is a critical need to be able to measure it longitudinally, beyond bronchial biopsy. Finally, T2-high asthma is relatively well characterised with several effective anti-inflammatory therapies available, including a range of biologics. In contrast, T2-low asthma remains a heterogenous and potentially difficult to characterise endo-phenotype, although some treatment studies have demonstrated benefit when subjects have been appropriat"
+    },
+    {
+     "tool": "literature_search",
+     "input": {
+      "query": "asthma definition airway hyperresponsiveness variable airflow obstruction can be fatal review Lancet"
+     },
+     "error": false,
+     "output": "- Fernando M, King GG. Asthma: From Phenotypes to Endotypes-Beyond Type 2 Inflammation. Respirology (Carlton, Vic.) 2026. DOI: 10.1002/resp.70322 PMID: 42839791\n  摘要：Asthma is a heterogeneous syndrome featuring variable pathophysiology, clinical presentation and treatment response. This review examines a comprehensive endotype-phenotype framework for asthma assessment with an emphasis on characteristics beyond T2 inflammatory status alone. Endo-phenotype assessment can be performed across three domains: clinical (symptoms, exacerbations, co-morbidities), structural and physiological, and inflammatory endotype. The clinical domain includes mucus hypersecretion, perception of airway narrowing, and obesity-related asthma. Airway remodelling is the central, structural endo-phenotype that defines asthma, given its relationship with fixed airflow limitation, airway hyperresponsiveness, small airway dysfunction, lung function decline, and asthma severity. However, it is the most difficult parameter to measure, and it is increasingly recognised that there is a critical need to be able to measure it longitudinally, beyond bronchial biopsy. Finally, T2-high asthma is relatively well characterised with several effective anti-inflammatory therapies available, including a range of biologics. In contrast, T2-low asthma remains a heterogenous and potentially difficult to characterise endo-phenotype, although some treatment studies have demonstrated benefit when subjects have been appropriat"
+    },
+    {
+     "tool": "literature_search",
+     "input": {
+      "query": "Kudo Ishigatsubo Aoki Pathology of asthma Frontiers in Microbiology 2013"
+     },
+     "error": false,
+     "output": "- Kudo M, Ishigatsubo Y, Aoki I. Pathology of asthma. Frontiers in microbiology 2013. DOI: 10.3389/fmicb.2013.00263 PMID: 24032029\n  摘要：Asthma is a serious health and socioeconomic issue all over the world, affecting more than 300 million individuals. The disease is considered as an inflammatory disease in the airway, leading to airway hyperresponsiveness, obstruction, mucus hyper-production and airway wall remodeling. The presence of airway inflammation in asthmatic patients has been found in the nineteenth century. As the information in patients with asthma increase, paradigm change in immunology and molecular biology have resulted in an extensive evaluation of inflammatory cells and mediators involved in the pathophysiology of asthma. Moreover, it is recognized that airway remodeling into detail, characterized by thickening of the airway wall, can be profound consequences on the mechanics of airway narrowing and contribute to the chronic progression of the disease. Epithelial to mesenchymal transition plays an important role in airway remodeling. These epithelial and mesenchymal cells cause persistence of the inflammatory infiltration and induce histological changes in the airway wall, increasing thickness of the basement membrane, collagen deposition and smooth muscle hypertrophy and hyperplasia. Resulting of airway inflammation, airway remodeling leads to the airway wall thickening and induces increased airway smooth muscle mass, which generate asthmatic symptoms. Asthma"
+    },
+    {
+     "tool": "literature_search",
+     "input": {
+      "query": "Holgate Asthma a simple concept but in reality a complex disease European Journal of Clinical Investigation"
+     },
+     "error": false,
+     "output": "- Singh S, Kularia S, Shukla S, Singh M, Kumar M, Sharma AK. A current review on animal models of anti-asthmatic drugs screening. Frontiers in pharmacology 2025. DOI: 10.3389/fphar.2025.1508460 PMID: 39981184\n  摘要：Asthma is a chronic inflammatory respiratory condition characterised by airway constriction, smooth muscle spasm, and severe morbidity. It affects around 300 million people globally, with children being especially vulnerable. Despite its worldwide effect, the invention of innovative asthma medicines has been slow over the last 5 decades, leaving significant unmet requirements in asthma care. Although intriguing medicines have demonstrated efficacy in animal models, many fail to fulfil safety and effectiveness requirements in human trials, highlighting the critical need for more predictive models that better transfer to human results. This comprehensive review investigates the mechanisms and efficacy of anti-asthmatic drugs using both genetic and conventional animal models. Both genetic and traditional models of anti-asthmatic agents, their characteristics, and their significance are summarized as: In-Vitro Animal Models: Histamine receptor assay, Cell Culture Method, WST Assay, Spasmolytic Activity of the Lungs of Guinea Pigs, Airway and Vascular Responses to an Isolated Lung, The Isolated Perfused Guinea Pig Trachea's Reactivity. In-Vivo Models: In vivo small animal models, Broncho Spasmolytic Activity in anaesthetized Guinea Pigs, Guinea Pigs Respiratory and Vascu"
+    },
+    {
+     "tool": "oa_fulltext",
+     "input": {
+      "doi": "10.3389/fmicb.2013.00263",
+      "query": "death mortality fatal asthma airway hyperresponsiveness obstruction"
+     },
+     "error": false,
+     "output": "{\"source\": \"pmc\", \"url\": \"https://pmc.ncbi.nlm.nih.gov/articles/PMC3768124/\", \"license\": \"CC BY\", \"length\": 60301, \"passages\": [\"Asthma is characterized by the action of airway leading to reversible airflow obstruction in association with airway hyperresponsiveness (AHR) and airway inflammation (Holgate, 2012). The disease is affecting more than 300 million persons all over the world, with approximately 250,000 annual deaths (Bousquet et al., 2007). In the last couple of decades, as the inhaled corticosteroid has become the major treatment agent for asthma, the mortality of asthma has decreased (Wijesinghe et al., 2009). Meanwhile, allergic diseases, such as asthma, have markedly increased in the past half centuries associated with urbanization (Alfvén et al., 2006). Children have the greatest percentage of asthma compared with other generation groups (Centers for Disease Control and Prevention, 2011). Then, it is expected that the number of the patients will increase by more than 100 million by 2025 (Masoli et al…\", \"Asthma is considered in terms of its hallmarks of reversible airflow obstruction, non-specific bronchial hyperreactivity and chronic airway inflammation (American Thoracic Society, 1987). Osler (1892) mentioned in the classic textbook, the inflammatory process, affecting the conducting airways with relative sparing of the lung parenchyma. Huber and Koesser (1922) provided a comprehensive perspective of the histopathological features of asthma. That is, the lungs"
+    },
+    {
+     "tool": "doi_lookup",
+     "input": {
+      "doi": "10.3389/fmicb.2013.00263"
+     },
+     "error": false,
+     "output": "{\"found\": true, \"doi\": \"10.3389/fmicb.2013.00263\", \"title\": \"Pathology of asthma\", \"journal\": \"Frontiers in Microbiology\", \"year\": 2013, \"authors\": [\"Kudo Makoto\", \"Ishigatsubo Yoshiaki\", \"Aoki Ichiro\"]}"
     },
     {
      "tool": "xpath_query",
      "input": {
-      "xpath": "//w:p[@w14:paraId='21ACF0FE']/following-sibling::w:p"
+      "xpath": "//w:body/w:p[position() > 470]/w:r/w:t/text()"
      },
      "error": false,
-     "output": "{\n  \"xpath\": \"//w:p[@w14:paraId='21ACF0FE']/following-sibling::w:p\",\n  \"part\": \"word/document.xml\",\n  \"count\": 0,\n  \"returned\": 0,\n  \"results\": []\n}"
+     "output": "{\n  \"xpath\": \"//w:body/w:p[position() > 470]/w:r/w:t/text()\",\n  \"part\": \"word/document.xml\",\n  \"count\": 0,\n  \"returned\": 0,\n  \"results\": []\n}"
     },
     {
-     "tool": "replace_text",
+     "tool": "xpath_query",
+     "input": {
+      "xpath": "//w:p[not(preceding-sibling::w:p[.//w:t='References'])][1]/w:r/w:t/text()"
+     },
+     "error": false,
+     "output": "{\n  \"xpath\": \"//w:p[not(preceding-sibling::w:p[.//w:t='References'])][1]/w:r/w:t/text()\",\n  \"part\": \"word/document.xml\",\n  \"count\": 430,\n  \"returned\": 50,\n  \"results\": [\n    \"The association between Toxoplasma gondii infection and asthma in the United States: A cross-sectional survey analysis\",\n    \"Asthma severity\",\n    \"Overall\",\n    \"0\",\n    \"1\",\n    \"2\",\n    \"3\",\n    \"4\",\n    \"n\",\n    \"12620\",\n    \"10544\",\n    \"839\",\n    \"615\",\n    \"424\",\n    \"198\",\n    \"p-test\",\n    \"b\",\n    \" \",\n    \" \",\n    \"T. gondii\",\n    \" \",\n    \" \",\n    \"n (%)\",\n    \"a\",\n    \"n (%)\",\n    \"a\",\n    \"n (%)\",\n    \"a\",\n    \"n (%)\",\n    \"a\",\n    \"n (%)\",\n    \"a\",\n    \"n (%)\",\n    \"a\",\n    \"0.140\",\n    \" Positive\",\n    \"1572 (10.8)\",\n    \"1365 (11.2)\",\n    \"77 (6.5)\",\n    \"72 (12.6)\",\n    \"43 (10.4)\",\n    \"15 (6.3)\",\n    \" Negative\",\n    \"11057(89.2)\",\n    \"9179 (88.8)\",\n    \"762(93.5)\",\n    \"543(87.4)\",\n    \"381(89.6)\",\n    \"183(93.7)\",\n    \" \"\n  ]\n}"
+    },
+    {
+     "tool": "xpath_query",
+     "input": {
+      "xpath": "//w:body/*[last()]/name()"
+     },
+     "error": true,
+     "output": "Error executing tool xpath_query: XPath error: Invalid expression"
+    },
+    {
+     "tool": "xpath_query",
+     "input": {
+      "xpath": "//w:p[starts-with(.//w:t,'37.')]/following-sibling::w:p/w:r/w:t/text()"
+     },
+     "error": false,
+     "output": "{\n  \"xpath\": \"//w:p[starts-with(.//w:t,'37.')]/following-sibling::w:p/w:r/w:t/text()\",\n  \"part\": \"word/document.xml\",\n  \"count\": 2,\n  \"returned\": 2,\n  \"results\": [\n    \"38.\",\n    \"von Mutius E. Allergies, infections and the hygiene hypothesis--the epidemiological evidence. Immunobiology. 2007;212:433-9. doi:10.1016/j.imbio.2007.03.002\"\n  ]\n}"
+    },
+    {
+     "tool": "xpath_query",
+     "input": {
+      "xpath": "count(//w:p)"
+     },
+     "error": false,
+     "output": "{\n  \"xpath\": \"count(//w:p)\",\n  \"part\": \"word/document.xml\",\n  \"count\": 1,\n  \"returned\": 1,\n  \"results\": [\n    \"497.0\"\n  ]\n}"
+    },
+    {
+     "tool": "search_text",
+     "input": {
+      "query": "von Mutius E. Allergies, infections and the hygiene hypothesis"
+     },
+     "error": false,
+     "output": "[\n  {\n    \"source\": \"document\",\n    \"paraId\": \"21ACF0FE\",\n    \"text\": \"38.von Mutius E. Allergies, infections and the hygiene hypothesis--the epidemiological evidence. Immunobiology. 2007;212:433-9. doi:10.1016/j.imbio.2007.03.002\",\n    \"matches\": null\n  }\n]"
+    },
+    {
+     "tool": "xpath_query",
+     "input": {
+      "xpath": "//w:p[.//w:t='References']/@w14:paraId"
+     },
+     "error": false,
+     "output": "{\n  \"xpath\": \"//w:p[.//w:t='References']/@w14:paraId\",\n  \"part\": \"word/document.xml\",\n  \"count\": 2,\n  \"returned\": 2,\n  \"results\": [\n    \"3E6B4CE7\",\n    \"321DD2FE\"\n  ]\n}"
+    },
+    {
+     "tool": "xpath_query",
+     "input": {
+      "xpath": "//w:p[.//w:t[starts-with(.,'38.von Mutius')]]/following-sibling::w:p/w:r/w:t/text()"
+     },
+     "error": false,
+     "output": "{\n  \"xpath\": \"//w:p[.//w:t[starts-with(.,'38.von Mutius')]]/following-sibling::w:p/w:r/w:t/text()\",\n  \"part\": \"word/document.xml\",\n  \"count\": 0,\n  \"returned\": 0,\n  \"results\": []\n}"
+    },
+    {
+     "tool": "xpath_query",
+     "input": {
+      "xpath": "//w:p[.//w:t[starts-with(.,'38.von Mutius')]]/preceding-sibling::w:p[3]/w:r/w:t/text()"
+     },
+     "error": false,
+     "output": "{\n  \"xpath\": \"//w:p[.//w:t[starts-with(.,'38.von Mutius')]]/preceding-sibling::w:p[3]/w:r/w:t/text()\",\n  \"part\": \"word/document.xml\",\n  \"count\": 0,\n  \"returned\": 0,\n  \"results\": []\n}"
+    },
+    {
+     "tool": "xpath_query",
+     "input": {
+      "xpath": "count(//w:body/w:p)"
+     },
+     "error": false,
+     "output": "{\n  \"xpath\": \"count(//w:body/w:p)\",\n  \"part\": \"word/document.xml\",\n  \"count\": 1,\n  \"returned\": 1,\n  \"results\": [\n    \"83.0\"\n  ]\n}"
+    },
+    {
+     "tool": "xpath_query",
+     "input": {
+      "xpath": "//w:body/w:p[last()]/w:r/w:t/text()"
+     },
+     "error": false,
+     "output": "{\n  \"xpath\": \"//w:body/w:p[last()]/w:r/w:t/text()\",\n  \"part\": \"word/document.xml\",\n  \"count\": 2,\n  \"returned\": 2,\n  \"results\": [\n    \"38.\",\n    \"von Mutius E. Allergies, infections and the hygiene hypothesis--the epidemiological evidence. Immunobiology. 2007;212:433-9. doi:10.1016/j.imbio.2007.03.002\"\n  ]\n}"
+    },
+    {
+     "tool": "xpath_query",
+     "input": {
+      "xpath": "count(//w:body/w:p[.//w:t='References']/preceding-sibling::w:p)"
+     },
+     "error": false,
+     "output": "{\n  \"xpath\": \"count(//w:body/w:p[.//w:t='References']/preceding-sibling::w:p)\",\n  \"part\": \"word/document.xml\",\n  \"count\": 1,\n  \"returned\": 1,\n  \"results\": [\n    \"44.0\"\n  ]\n}"
+    },
+    {
+     "tool": "xpath_query",
+     "input": {
+      "xpath": "//w:body/w:p[.//w:t='References']/following-sibling::w:p[1]/w:r/w:t/text()"
+     },
+     "error": false,
+     "output": "{\n  \"xpath\": \"//w:body/w:p[.//w:t='References']/following-sibling::w:p[1]/w:r/w:t/text()\",\n  \"part\": \"word/document.xml\",\n  \"count\": 3,\n  \"returned\": 3,\n  \"results\": [\n    \"References\",\n    \"1.\",\n    \"Eder W, Ege MJ, von Mutius E. The asthma epidemic. N Engl J Med. 2006;355:2226-35. doi:10.1056/NEJMra054308\"\n  ]\n}"
+    },
+    {
+     "tool": "insert_text",
      "input": {
       "para_id": "7A08B817",
-      "find": "death .",
-      "replace": "death [39].",
+      "text": "[39]",
+      "position": "that can result in death ",
       "author": "Claude"
      },
      "error": false,
-     "output": "{\n  \"del_id\": 102,\n  \"ins_id\": 103,\n  \"type\": \"replacement\",\n  \"author\": \"Claude\",\n  \"date\": \"2026-11-14T11:51:10Z\"\n}"
+     "output": "{\n  \"change_id\": 102,\n  \"type\": \"insertion\",\n  \"author\": \"Claude\",\n  \"date\": \"2026-11-29T11:43:06Z\"\n}"
     },
     {
      "tool": "get_paragraph",
@@ -164,75 +299,98 @@
      "tool": "insert_paragraph",
      "input": {
       "after_para_id": "21ACF0FE",
-      "text": "39.\tReddel HK, Bacharier LB, Bateman ED, Brightling CE, Brusselle GG, Buhl R, et al. Global Initiative for Asthma Strategy 2021: executive summary and rationale for key changes. Am J Respir Crit Care Med. 2022;205:17-35. doi:10.1164/rccm.202109-2205PP",
-      "style": "EndNoteBibliography"
+      "text": "39.Kudo M, Ishigatsubo Y, Aoki I. Pathology of asthma. Front Microbiol. 2013;4:263. doi:10.3389/fmicb.2013.00263"
      },
      "error": false,
-     "output": "{\n  \"para_id\": \"0D9A217D\",\n  \"text\": \"39.\\tReddel HK, Bacharier LB, Bateman ED, Brightling CE, Brusselle GG, Buhl R, et al. Global Initiative for Asthma Strategy 2021: executive summary and rationale for key changes. Am J Respir Crit Care Med. 2022;205:17-35. doi:10.1164/rccm.202109-2205PP\"\n}"
+     "output": "{\n  \"para_id\": \"65584EAE\",\n  \"text\": \"39.Kudo M, Ishigatsubo Y, Aoki I. Pathology of asthma. Front Microbiol. 2013;4:263. doi:10.3389/fmicb.2013.00263\"\n}"
     },
     {
-     "tool": "xpath_query",
+     "tool": "get_paragraph_format",
      "input": {
-      "xpath": "//w:p[@w14:paraId='0D9A217D']"
+      "para_id": "21ACF0FE"
      },
      "error": false,
-     "output": "{\n  \"xpath\": \"//w:p[@w14:paraId='0D9A217D']\",\n  \"part\": \"word/document.xml\",\n  \"count\": 1,\n  \"returned\": 1,\n  \"results\": [\n    \"<w:p xmlns:w=\\\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\\\" xmlns:w14=\\\"http://schemas.microsoft.com/office/word/2010/wordml\\\" xmlns:r=\\\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\\\" xmlns:mc=\\\"http://schemas.openxmlformats.org/markup-compatibility/2006\\\" w14:paraId=\\\"0D9A217D\\\">\\n  <w:pPr>\\n    <w:pStyle w:val=\\\"EndNoteBibliography\\\"/>\\n  </w:pPr>\\n  <w:r>\\n    <w:t xml:space=\\\"preserve\\\">39.\\tReddel HK, Bacharier LB, Bateman ED, Brightling CE, Brusselle GG, Buhl R, et al. Global Initiative for Asthma Strategy 2021: executive summary and rationale for key changes. Am J Respir Crit Care Med. 2022;205:17-35. doi:10.1164/rccm.202109-2205PP</w:t>\\n  </w:r>\\n</w:p>\\n\"\n  ]\n}"
+     "output": "{\n  \"style\": \"EndNoteBibliography\",\n  \"alignment\": \"\",\n  \"indentation\": {\n    \"left_twips\": 720,\n    \"right_twips\": 0,\n    \"first_line_twips\": 0,\n    \"hanging_twips\": 720\n  },\n  \"spacing\": {\n    \"before_twips\": 0,\n    \"after_twips\": 0,\n    \"line_value\": 0,\n    \"line_rule\": \"\"\n  },\n  \"border\": false,\n  \"shading\": false,\n  \"numPr\": null\n}"
     },
     {
-     "tool": "set_paragraph_indentation",
+     "tool": "get_paragraph_format",
      "input": {
-      "para_id": "0D9A217D",
-      "left_cm": 1.27,
-      "hanging_cm": 1.27
+      "para_id": "65584EAE"
      },
      "error": false,
-     "output": "{\n  \"para_id\": \"0D9A217D\",\n  \"left_cm\": 1.27,\n  \"right_cm\": null,\n  \"first_line_cm\": null,\n  \"hanging_cm\": 1.27\n}"
+     "output": "{\n  \"style\": \"\",\n  \"alignment\": \"\",\n  \"indentation\": {\n    \"left_twips\": 0,\n    \"right_twips\": 0,\n    \"first_line_twips\": 0,\n    \"hanging_twips\": 0\n  },\n  \"spacing\": {\n    \"before_twips\": 0,\n    \"after_twips\": 0,\n    \"line_value\": 0,\n    \"line_rule\": \"\"\n  },\n  \"border\": false,\n  \"shading\": false,\n  \"numPr\": null\n}"
     },
     {
-     "tool": "convert_to_pdf",
+     "tool": "apply_style_to_range",
      "input": {
-      "output_path": "/tmp/p07_check.pdf"
+      "para_ids": [
+       "65584EAE"
+      ],
+      "style_name_or_id": "EndNoteBibliography"
      },
      "error": false,
-     "output": "{\n  \"pdf_path\": \"/tmp/p07_check.pdf\"\n}"
+     "output": "{\n  \"applied\": 1,\n  \"style_id\": \"EndNoteBibliography\",\n  \"para_ids\": [\n    \"65584EAE\"\n  ]\n}"
     },
     {
      "tool": "get_tracked_changes",
      "input": {},
      "error": false,
-     "output": "[\n  {\n    \"type\": \"deletion\",\n    \"change_id\": 102,\n    \"author\": \"Claude\",\n    \"date\": \"2026-11-14T11:51:10Z\",\n    \"para_id\": \"7A08B817\",\n    \"text\": \".\"\n  },\n  {\n    \"type\": \"insertion\",\n    \"change_id\": 103,\n    \"author\": \"Claude\",\n    \"date\": \"2026-11-14T11:51:10Z\",\n    \"para_id\": \"7A08B817\",\n    \"text\": \"[39].\"\n  },\n  {\n    \"type\": \"insertion\",\n    \"change_id\": 101,\n    \"author\": \"M. Keller\",\n    \"date\": \"2026-11-04T09:23:00Z\",\n    \"para_id\": \"13D3A3DC\",\n    \"text\": \" This study was reported in accordance with the STROBE statement.\"\n  }\n]"
+     "output": "[\n  {\n    \"type\": \"insertion\",\n    \"change_id\": 102,\n    \"author\": \"Claude\",\n    \"date\": \"2026-11-29T11:43:06Z\",\n    \"para_id\": \"7A08B817\",\n    \"text\": \"[39]\"\n  },\n  {\n    \"type\": \"insertion\",\n    \"change_id\": 101,\n    \"author\": \"M. Keller\",\n    \"date\": \"2026-11-04T09:23:00Z\",\n    \"para_id\": \"13D3A3DC\",\n    \"text\": \" This study was reported in accordance with the STROBE statement.\"\n  }\n]"
     },
     {
-     "tool": "save_document",
+     "tool": "delete_paragraph",
      "input": {
-      "output_path": "<bench>/out/P07/runs/ronin-c/work/manuscript.docx"
+      "para_id": "65584EAE"
      },
      "error": false,
-     "output": "{\n  \"path\": \"<bench>/out/P07/runs/ronin-c/work/manuscript.docx\",\n  \"size_bytes\": 39706,\n  \"modified_parts\": [],\n  \"repairs\": {\n    \"orphan_footnotes_removed\": 0,\n    \"orphan_endnotes_removed\": 0,\n    \"paraids_deduplicated\": 0,\n    \"broken_rels_removed\": 0\n  },\n  \"warnings\": [\n    \"Table 1 has inconsistent column counts: [6, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8]\",\n    \"Table 2 has inconsistent column counts: [3, 3, 3, 3, 1, 3, 3, 1, 3, 3, 1, 3, 3, 1, 3, 3, 1, 3, 3, 1, 3, 3, 1, 3, 3, 1, 3, 3]\",\n    \"Table 3 has inconsistent column counts: [3, 1, 3, 3, 3, 1, 3, 3]\"\n  ],\n  \"backup\": \"<bench>/out/P07/runs/ronin-c/work/manuscript.docx.bak\"\n}"
+     "output": "{\n  \"deleted\": \"65584EAE\"\n}"
     },
     {
-     "tool": "search_text",
+     "tool": "insert_paragraph",
      "input": {
-      "query": "result in death"
+      "after_para_id": "21ACF0FE",
+      "text": ""
      },
      "error": false,
-     "output": "[\n  {\n    \"source\": \"document\",\n    \"paraId\": \"7A08B817\",\n    \"text\": \"Asthma is a complex syndrome characterized by increased bronchial reactivity and airway obstruction that can result in death [39]. Approximately 8% of Americans have been diagnosed with asthma, representing 25 million people (1–2). Between 1980 and 2011, the prevalence of asthma in the United States\",\n    \"matches\": null\n  }\n]"
+     "output": "{\n  \"para_id\": \"221D8103\",\n  \"text\": \"\"\n}"
     },
     {
-     "tool": "search_text",
+     "tool": "apply_style_to_range",
      "input": {
-      "query": "Reddel"
+      "para_ids": [
+       "221D8103"
+      ],
+      "style_name_or_id": "EndNoteBibliography"
      },
      "error": false,
-     "output": "[\n  {\n    \"source\": \"document\",\n    \"paraId\": \"0D9A217D\",\n    \"text\": \"39.\\tReddel HK, Bacharier LB, Bateman ED, Brightling CE, Brusselle GG, Buhl R, et al. Global Initiative for Asthma Strategy 2021: executive summary and rationale for key changes. Am J Respir Crit Care Med. 2022;205:17-35. doi:10.1164/rccm.202109-2205PP\",\n    \"matches\": null\n  }\n]"
+     "output": "{\n  \"applied\": 1,\n  \"style_id\": \"EndNoteBibliography\",\n  \"para_ids\": [\n    \"221D8103\"\n  ]\n}"
+    },
+    {
+     "tool": "get_runs",
+     "input": {
+      "para_id": "21ACF0FE"
+     },
+     "error": false,
+     "output": "[\n  {\n    \"run_idx\": 0,\n    \"text\": \"38.\",\n    \"bold\": false,\n    \"italic\": false,\n    \"font\": null,\n    \"size_pt\": null,\n    \"color\": null\n  },\n  {\n    \"run_idx\": 1,\n    \"text\": \"\",\n    \"bold\": false,\n    \"italic\": false,\n    \"font\": null,\n    \"size_pt\": null,\n    \"color\": null\n  },\n  {\n    \"run_idx\": 2,\n    \"text\": \"von Mutius E. Allergies, infections and the hygiene hypothesis--the epidemiological evidence. Immunobiology. 2007;212:433-9. doi:10.1016/j.imbio.2007.03.002\",\n    \"bold\": false,\n    \"italic\": false,\n    \"font\": null,\n    \"size_pt\": null,\n    \"color\": null\n  },\n  {\n    \"run_idx\": 3,\n    \"text\": \"\",\n    \"bold\": false,\n    \"italic\": false,\n    \"font\": null,\n    \"size_pt\": null,\n    \"color\": null\n  }\n]"
+    },
+    {
+     "tool": "insert_text",
+     "input": {
+      "author": "Claude",
+      "para_id": "221D8103",
+      "position": "end",
+      "text": "39."
+     },
+     "error": false,
+     "output": "{\n  \"change_id\": 103,\n  \"type\": \"insertion\",\n  \"author\": \"Claude\",\n  \"date\": \"2026-11-29T11:43:31Z\"\n}"
     }
    ],
    "usage": {
-    "input_tokens": 49954,
-    "output_tokens": 7112
+    "input_tokens": 57403,
+    "output_tokens": 12108
    },
-   "seconds": 66.3,
-   "final": "已修改并同名保存（原文件备份为 `manuscript.docx.bak`）。\n\n## 改动内容\n\n**1. Introduction 首句补引用（tracked change，作者名 “Claude”）**\n- 原句：`...airway obstruction that can result in death .`（句号前有一个多余空格，原处显然是被删掉/丢失的文献标记）\n- 现在：`...airway obstruction that can result in death [39].`\n- 说明：标记方式为「删除 “.” + 插入 “[39].”」，Word 修订视图里显示为红线/下划线，接受后即为上面的文字，同时也顺手消掉了句号前那个孤立空格。引用格式 `[39]` 与文内既有格式（如 `[1–3]`）一致。\n\n**2. References 文末新增第 39 条文献**\n> 39\\. Reddel HK, Bacharier LB, Bateman ED, Brightling CE, Brusselle GG, Buhl R, et al. Global Initiative for Asthma Strategy 2021: executive summary and rationale for key changes. Am J Respir Crit Care Med. 2022;205:17-35. doi:10.1164/rccm.202109-2205PP\n\n这条 GINA 2021 策略报告执行摘要通过 PubMed/Europe PMC 实际检索确认存在（PMID 34658302，DOI 10.1164/rccm.202109-2205PP），是哮喘定义（慢性气道炎症、可变气流受限、气道高反应性）及哮喘致死风险的权威出处，且原稿此前未引用过 GINA 相关文献。排版套用了与 2–38 条相同的 `EndNoteBibliography` 样式（左缩进 1.27 cm、悬挂 1.27 cm）。\n\n## 两点需要您确认\n- 正文编号用了 **[39]**（文末顺排为第 39 条），因为现有 1–38 号文献是 EndNote 域（`ADDIN EN.REFLIST`）生成的缓存结果，我无法安全重排全部编号。若您希望这条按出现顺序落在 Introduction 开头（即成为 1 号、其余顺延），建议在 EndNote 里新建该条目并插入，然后 Update Citations and Bibliography，Word 会自动重编号；届时把现在这条手工的 39 号删掉即可。\n- 文内引用是作为普通文字插入的（未写成 EndNote 域代码），所以 EndNote 后续“更新文献”不会自动识别它；文末第 39 条同理为纯文本段落（未跟踪修订），而文内 `[39]` 是跟踪修订的插入。\n\n另外提醒（未改动）：该段前面还有一处 `(1–2)`，与全文 `[n]` 的括号格式不统一，看起来也是域损坏残留，需要的话我可以一并规整。"
+   "seconds": 109.0,
+   "final": ""
   }
  ]
 }

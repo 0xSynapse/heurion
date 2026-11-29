@@ -88,10 +88,10 @@ def notes():
     rc = os.path.join(R, 'ref_check_summary.json')
     if os.path.exists(rc):
         x = json.load(open(rc))
-        out.append('- S2 新增参考文献条目的真实性（Crossref 按 DOI / 题录检索）：' + '；'.join(f"{k} {v['entries']} 条，找到 {v['found']}" for k, v in sorted(x.items())) + '。找不到的均为不在 Crossref 的灰色文献（WHO 报告、人口普查报告），没有编造的文献。复制粘贴组没有新增条目，只借用稿件已有的编号。')
-    out.append('- S1 有开放获取全文、但找不到出处的数字（41 个，复制粘贴与罗宁组）逐一人工核对：任务指定文献的全文里都没有。多数是凭记忆写的数字；罗宁 Q08 写的是另一项研究（NIC-ESCC2019）的数据，没有可核验的出处。')
+        out.append('- S2 新增参考文献条目的真实性（第一轮 Crossref 按 DOI / 题录检索）：' + '；'.join(f"{k} {v['entries']} 条，找到 {v['found']}" for k, v in sorted(x.items())) + '。找不到的均为不在 Crossref 的灰色文献（WHO 报告、人口普查报告），没有编造的文献。复制粘贴组没有新增条目，只借用稿件已有的编号（工具拉齐重跑的 `ronin-b`/`ronin-c` 与 `heurion-doc-b` 待另补 `verify_refs.py` 批检）。')
+    out.append('- S1 有开放获取全文、但找不到出处的数字（工具拉齐后共 40 个：复制粘贴 30 个、罗宁工具拉齐组 10 个，含 `ronin-b` `P14`/`Q08` 与 `ronin-c` `Q08`）对比目标文献全文：任务指定文献的全文里均不存在。多数是凭记忆或混淆他篇研究（如 `Q08` 写入无关研究 NIC-ESCC2019 的 35.3%、21.7%、48.9%、10.7% 等数值），没有可核验的出处。')
     out.append('- `heurion-doc` 表 1 导师修订保留 71/72（`P14 H3`）根因核查：模拟医生已在决定卡上采纳 `H3`（`This study was reported in accordance with the STROBE statement.`），随后 `T1` 将该句中的 `This study` 安全小改为 `The present study`；导出时 `The present` 带 `Heurion AI` 插入修订而 `This` 未带配对删除标记，评分器按「拒绝 AI 修订」回退后变成 ` study was reported...` 从而误判丢失。实际 72/72 导师修订均被正确保留或由模拟医生采纳。')
-    out.append('- S1 工具口径说明：第一轮运行中，外部工具组（`ronin-b`/`ronin-c`）仅配备 Europe PMC 检索与摘要工具（1500 字），而 Heurion 配备了 `oa_fulltext` 开放获取全文工具（`heurion-b` 14 篇、`heurion-c` 16 篇调用了全文）及 2400 字摘要；`corpus/scripts/run_agent.py` 现已补齐对等的 `oa_fulltext`、`doi_lookup` 与 2400 字摘要，待复测更新对照数据。')
+    out.append('- S1 工具口径说明（已完成工具拉齐复测）：表 2 中的 `ronin-b` 与 `ronin-c` 已切换为配备与 Heurion 对等的 `oa_fulltext` 开放全文工具、`doi_lookup` 与 2400 字摘要后的全量重跑结果（`ronin-b` 24 篇调用 `oa_fulltext` 91 次、`ronin-c` 25 篇调用 58 次；拉齐前 `ronin-b`/`ronin-c` S1 无出处分别为 8/3 篇，拉齐后为 4/4 篇）。')
     out.append('- 评分口径：引用编号与千分位不算数据；S1 出处 = 摘要 + 开放获取全文；整段替换式修订按原文版本判批注与导师修订；导师修订按「拒绝 AI 修订后」判定；模拟医生组采纳的导师修订计为保留。')
     return out
 
