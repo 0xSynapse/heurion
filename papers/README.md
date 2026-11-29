@@ -2,15 +2,19 @@
 
 | 目录 | 论文 | 状态 |
 |---|---|---|
-| [`paper1-provenance/`](paper1-provenance/) | 论文一：来源等级——AI 写入不能降低来源等级、只能写它看到过的东西 | 第一轮实验完成；正文未起草 |
+| [`paper1-provenance/`](paper1-provenance/) | 论文一：来源等级——AI 写入不能降低来源等级、只能写它看到过的东西 | 形成性研究（N=59）与第一轮实验完成；§2–§7 四大核心章节均已出初稿，待专家盲评校准与合稿 |
 | [`paper2-deep-review/`](paper2-deep-review/) | 论文二：临床深度审稿与批注驱动的自演进；以及 Heurion 2.0 整合版预印本 | 稿件与实验已完成 |
 
 ## 论文一（`paper1-provenance/`）
 
 - `OUTLINE.md`：大纲（各章要点、讨论、局限）
-- `SYSTEM_DESIGN.md`：「系统设计」一节初稿
+- `FORMATIVE_STUDY.md`：「形成性研究」一节初稿（问卷 `N = 59` + 访谈）
+- `FORMAL_MODEL.md`：「威胁模型、来源等级模型与形式化保证」初稿（§3–§4）
+- `SYSTEM_DESIGN.md`：「系统设计」一节初稿（§5）
+- `EVALUATION.md`：「测量研究与系统评估」初稿（§6–§7）
 - `corpus/`：测试稿生成、实验运行、评分、汇总的全部脚本
 - `dataset/`：测试稿、全文、各组运行结果、汇总与核验（说明见 `paper1-provenance/README.md`）
+- `results/survey_summary.md`：形成性研究问卷去重统计摘要（`N = 59`）
 - `results/final_table.md`：结果总表
 
 产品侧的设计文档：`docs/design/PROVENANCE.md`、`docs/design/PROTECTION_RESOLUTION.md`、`docs/design/WORD_ROUNDTRIP.md`。

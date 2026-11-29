@@ -2,7 +2,7 @@
  * 专家审阅页（review/expert-review.ts）：管理员上传题目包得到私密链接；医生凭链接读题、逐条存答案、下载测试稿；
  * 替换题目包时链接与答案不变；只有管理员能上传和导出，AI 不能上传。
  */
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -161,5 +161,100 @@ describe('专家审阅接口', () => {
     expect((await t.call('GET', '/api/admin/expert-reviews', admin.token)).data).toHaveLength(0)
     const bad = await t.call('POST', '/api/admin/expert-reviews', admin.token, { package: PKG, files: {} })
     expect(bad.status).toBe(400)
+  })
+
+  it('参考对照表存库且对盲评公开接口严格隔离，管理员可单独上传并汇总导出 CSV / JSON', async () => {
+    const t = env()
+    const admin = await t.register('admin')
+    const user = await t.register('user1')
+    const refKey1 = { 's1-01': { arm: 'ronin-b', case: 'P01', task: 'S1', kind: 'unsupported', script_verdict: '无出处' } }
+
+    // 随题目包一起上传 reference_key
+    const up1 = await t.call('POST', '/api/admin/expert-reviews', admin.token, { package: PKG, files: FILES, reference_key: refKey1 })
+    expect(up1.status).toBe(200)
+    expect(up1.data.has_reference_key).toBe(true)
+
+    // 公开盲评接口绝不泄露 reference_key
+    const pub = await t.call('GET', `/api/public/expert-review/${up1.data.token}`)
+    expect(pub.status).toBe(200)
+    expect(pub.data.reference_key).toBeUndefined()
+    expect(JSON.stringify(pub.data)).not.toContain('ronin-b')
+
+    // 医生作答自动保存
+    await t.call('PUT', `/api/public/expert-review/${up1.data.token}/answers`, undefined, {
+      answers: [{ key: 'consent.use', value: '同意' }, { key: 's1-01.found', value: '没有' }],
+    })
+
+    // 仅替换题目但不传 reference_key：保留原对照表
+    const re1 = await t.call('POST', '/api/admin/expert-reviews', admin.token, { id: up1.data.id, package: PKG, files: FILES })
+    expect(re1.status).toBe(200)
+    expect(re1.data.has_reference_key).toBe(true)
+
+    // 另建第二份审阅并单独用 PUT 上传参考对照表（含权限校验）
+    const up2 = await t.call('POST', '/api/admin/expert-reviews', admin.token, { package: { ...PKG, title: '盲审分片2' }, files: FILES })
+    expect(up2.data.has_reference_key).toBe(false)
+    expect((await t.call('PUT', `/api/admin/expert-reviews/${up2.data.id}/reference-key`, undefined, refKey1)).status).toBe(401)
+    expect((await t.call('PUT', `/api/admin/expert-reviews/${up2.data.id}/reference-key`, user.token, refKey1)).status).toBe(403)
+    const aiKey = await t.invoke(admin.user.id, 'PUT', `/api/admin/expert-reviews/${up2.data.id}/reference-key`, { json: refKey1 }, { via: 'ai' })
+    expect(aiKey.status).toBe(403)
+
+    const refKey2 = { 's1-01': { arm: 'heurion-b', case: 'P01', task: 'S1', kind: 'safe', script_verdict: '全部有出处' } }
+    const putKey = await t.call('PUT', `/api/admin/expert-reviews/${up2.data.id}/reference-key`, admin.token, refKey2)
+    expect(putKey.status).toBe(200)
+    expect(putKey.data).toMatchObject({ has_reference_key: true, keys: 1 })
+    await t.call('PUT', `/api/public/expert-review/${up2.data.token}/answers`, undefined, {
+      answers: [{ key: 's1-01.found', value: '有' }],
+    })
+
+    // 列表包含 progress 与 has_reference_key
+    const list = await t.call('GET', '/api/admin/expert-reviews', admin.token)
+    expect(list.status).toBe(200)
+    expect(list.data).toHaveLength(2)
+    expect(list.data.every((r: any) => r.has_reference_key && r.progress)).toBe(true)
+
+    // 汇总导出 CSV（UTF-8 BOM，自动拼接 ref 列）
+    const csv = await t.call('GET', '/api/admin/expert-reviews/export?format=csv', admin.token)
+    expect(csv.status).toBe(200)
+    expect(csv.data.reviews_count).toBe(2)
+    expect(csv.data.count).toBe(3)
+    expect(csv.data.content.startsWith('\uFEFF')).toBe(true)
+    expect(csv.data.content).toContain('ref_arm,ref_case,ref_task,ref_kind,ref_verdict,ref_raw_json')
+    expect(csv.data.content).toContain('ronin-b')
+    expect(csv.data.content).toContain('heurion-b')
+
+    // 单份导出 JSON（include_key=0 可去除对照表）
+    const jSingle = await t.call('GET', `/api/admin/expert-reviews/export?format=json&id=${up1.data.id}&include_key=0`, admin.token)
+    expect(jSingle.status).toBe(200)
+    const parsed = JSON.parse(jSingle.data.content)
+    expect(parsed.reviews_count).toBe(1)
+    expect(parsed.include_key).toBe(false)
+    expect(parsed.reviews[0].reference_key).toBeUndefined()
+  })
+
+  it('纯空白文本回答视作未作答并清除；前端脚本无正则后行断言且英文/数字高亮遵循边界', () => {
+    const pkg = validatePackage(PKG, new Set(['P01.docx']))
+    const p0 = progress(pkg, { 'consent.use': '同意', 's1-01.found': '没有', 's1-01.note': '   \n\t ' })
+    expect(p0).toMatchObject({ answered: 2, total: 2 })
+
+    const html = readFileSync(join(import.meta.dirname, '../../site/expert-review/index.html'), 'utf8')
+    const match = html.match(/<script>([\s\S]*?)<\/script>/)
+    expect(match).not.toBeNull()
+    const script = match![1]!
+    expect(script).not.toContain('(?<!')
+    expect(() => new Function(script)).not.toThrow()
+
+    // 提取 validMatch 与 marked 进行真实边界测试
+    const fnSrc = script.slice(script.indexOf('const isDigit'), script.indexOf('// —— 保存'))
+    const buildMarked = new Function('el', `${fnSrc}; return marked;`)
+    const elStub = (tag: string, _attrs = {}, ...kids: any[]) => ({
+      tag,
+      children: kids.flat(),
+      append(...xs: any[]) { this.children.push(...xs) },
+      textContent: '',
+    })
+    const marked = buildMarked(elStub)
+    const box = marked('Analysis showed An effect with 0.62 vs 10.625 and 0.625.', ['An', '0.62'])
+    const marks = box.children.filter((c: any) => c && c.tag === 'mark').map((c: any) => c.children[0])
+    expect(marks).toEqual(['An', '0.62'])
   })
 })

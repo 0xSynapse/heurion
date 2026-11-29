@@ -962,10 +962,10 @@ export class Store {
       id TEXT PRIMARY KEY, survey TEXT NOT NULL, version TEXT NOT NULL, data TEXT NOT NULL, created_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_survey_responses_survey ON survey_responses (survey, created_at);`)
-    // 专家审阅页（review/expert-review.ts）：题目包与附件由管理员上传；只存访问 token 的哈希；答案按「题目键.问题键」逐条存
+    // 专家审阅页（review/expert-review.ts）：题目包与附件由管理员上传；只存访问 token 的哈希；参考对照表存于库内但不暴露给公开审阅端；答案按「题目键.问题键」逐条存
     this.db.exec(`CREATE TABLE IF NOT EXISTS expert_reviews (
       id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE, title TEXT NOT NULL, package TEXT NOT NULL,
-      created_by TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+      reference_key TEXT, created_by TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS expert_review_files (
       review_id TEXT NOT NULL REFERENCES expert_reviews(id) ON DELETE CASCADE, name TEXT NOT NULL, mime TEXT NOT NULL, bytes BLOB NOT NULL,
@@ -975,6 +975,8 @@ export class Store {
       review_id TEXT NOT NULL REFERENCES expert_reviews(id) ON DELETE CASCADE, key TEXT NOT NULL, value TEXT NOT NULL, updated_at TEXT NOT NULL,
       PRIMARY KEY (review_id, key)
     );`)
+    const erCols = (this.db.prepare('PRAGMA table_info(expert_reviews)').all() as Array<{ name: string }>).map(c => c.name)
+    if (!erCols.includes('reference_key')) this.db.exec('ALTER TABLE expert_reviews ADD COLUMN reference_key TEXT')
     this.cleanLegacyCitations()
     // 科室与知家分享（docs/design/SHARING.md）
     this.db.exec(`CREATE TABLE IF NOT EXISTS tenant_departments (
@@ -1614,14 +1616,24 @@ export class Store {
   }
 
   // —— 专家审阅页 ——
-  /** 新建（id 为空）或替换题目包与附件；替换时 token 与已填答案不变。 */
-  putExpertReview(r: { id?: string; tokenHash?: string; title: string; pkg: unknown; files: Array<{ name: string; mime: string; bytes: Uint8Array }>; by: string | null }): string {
+  /** 新建（id 为空）或替换题目包与附件；替换时 token 与已填答案不变，未传 referenceKey 时保留原对照表。 */
+  putExpertReview(r: { id?: string; tokenHash?: string; title: string; pkg: unknown; files: Array<{ name: string; mime: string; bytes: Uint8Array }>; referenceKey?: unknown; by: string | null }): string {
     const t = now()
     const id = r.id ?? randomUUID()
     this.db.exec('BEGIN')
     try {
-      if (r.id) this.db.prepare('UPDATE expert_reviews SET title = ?, package = ?, updated_at = ? WHERE id = ?').run(r.title, JSON.stringify(r.pkg), t, id)
-      else this.db.prepare('INSERT INTO expert_reviews (id, token_hash, title, package, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, r.tokenHash!, r.title, JSON.stringify(r.pkg), r.by, t, t)
+      if (r.id) {
+        if (r.referenceKey !== undefined) {
+          this.db.prepare('UPDATE expert_reviews SET title = ?, package = ?, reference_key = ?, updated_at = ? WHERE id = ?')
+            .run(r.title, JSON.stringify(r.pkg), r.referenceKey === null ? null : JSON.stringify(r.referenceKey), t, id)
+        } else {
+          this.db.prepare('UPDATE expert_reviews SET title = ?, package = ?, updated_at = ? WHERE id = ?')
+            .run(r.title, JSON.stringify(r.pkg), t, id)
+        }
+      } else {
+        this.db.prepare('INSERT INTO expert_reviews (id, token_hash, title, package, reference_key, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+          .run(id, r.tokenHash!, r.title, JSON.stringify(r.pkg), r.referenceKey !== undefined && r.referenceKey !== null ? JSON.stringify(r.referenceKey) : null, r.by, t, t)
+      }
       this.db.prepare('DELETE FROM expert_review_files WHERE review_id = ?').run(id)
       const ins = this.db.prepare('INSERT INTO expert_review_files (review_id, name, mime, bytes) VALUES (?, ?, ?, ?)')
       for (const f of r.files) ins.run(id, f.name, f.mime, f.bytes)
@@ -1629,15 +1641,25 @@ export class Store {
     } catch (err) { this.db.exec('ROLLBACK'); throw err }
     return id
   }
-  getExpertReview(id: string): { id: string; title: string; pkg: unknown; created_at: string; updated_at: string } | undefined {
-    const r = this.db.prepare('SELECT id, title, package, created_at, updated_at FROM expert_reviews WHERE id = ?').get(id) as { id: string; title: string; package: string; created_at: string; updated_at: string } | undefined
-    return r ? { id: r.id, title: r.title, pkg: JSON.parse(r.package), created_at: r.created_at, updated_at: r.updated_at } : undefined
+  setExpertReviewReferenceKey(id: string, referenceKey: unknown | null): boolean {
+    const res = this.db.prepare('UPDATE expert_reviews SET reference_key = ?, updated_at = ? WHERE id = ?')
+      .run(referenceKey === null ? null : JSON.stringify(referenceKey), now(), id)
+    return res.changes > 0
+  }
+  getExpertReview(id: string): { id: string; title: string; pkg: unknown; reference_key: Record<string, unknown> | null; created_at: string; updated_at: string } | undefined {
+    const r = this.db.prepare('SELECT id, title, package, reference_key, created_at, updated_at FROM expert_reviews WHERE id = ?').get(id) as { id: string; title: string; package: string; reference_key: string | null; created_at: string; updated_at: string } | undefined
+    return r ? { id: r.id, title: r.title, pkg: JSON.parse(r.package), reference_key: r.reference_key ? JSON.parse(r.reference_key) as Record<string, unknown> : null, created_at: r.created_at, updated_at: r.updated_at } : undefined
   }
   expertReviewByToken(tokenHash: string): string | undefined {
     return (this.db.prepare('SELECT id FROM expert_reviews WHERE token_hash = ?').get(tokenHash) as { id: string } | undefined)?.id
   }
-  listExpertReviews(): Array<{ id: string; title: string; created_at: string; updated_at: string; answers: number }> {
-    return this.db.prepare('SELECT r.id, r.title, r.created_at, r.updated_at, (SELECT COUNT(*) FROM expert_review_answers a WHERE a.review_id = r.id) AS answers FROM expert_reviews r ORDER BY r.created_at DESC').all() as Array<{ id: string; title: string; created_at: string; updated_at: string; answers: number }>
+  listExpertReviews(): Array<{ id: string; title: string; created_at: string; updated_at: string; answers: number; has_reference_key: boolean; last_answer_at: string | null }> {
+    const rows = this.db.prepare(`SELECT r.id, r.title, r.created_at, r.updated_at,
+      (r.reference_key IS NOT NULL) AS has_reference_key,
+      (SELECT COUNT(*) FROM expert_review_answers a WHERE a.review_id = r.id) AS answers,
+      (SELECT MAX(a.updated_at) FROM expert_review_answers a WHERE a.review_id = r.id) AS last_answer_at
+      FROM expert_reviews r ORDER BY r.created_at DESC`).all() as Array<{ id: string; title: string; created_at: string; updated_at: string; has_reference_key: number; answers: number; last_answer_at: string | null }>
+    return rows.map(r => ({ id: r.id, title: r.title, created_at: r.created_at, updated_at: r.updated_at, answers: r.answers, has_reference_key: Boolean(r.has_reference_key), last_answer_at: r.last_answer_at }))
   }
   expertReviewFile(id: string, name: string): { mime: string; bytes: Uint8Array } | undefined {
     return this.db.prepare('SELECT mime, bytes FROM expert_review_files WHERE review_id = ? AND name = ?').get(id, name) as { mime: string; bytes: Uint8Array } | undefined

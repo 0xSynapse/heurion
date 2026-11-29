@@ -152,9 +152,9 @@ export const ADMIN_TOOLS: ToolSpec[] = [
   },
   {
     name: 'platform_admin',
-    description: '平台运营（只有平台运营账号能做）：tenants 机构列表；create_tenant 新建机构（name、admin_email；需确认）；set_tenant_status 停用（suspended）/ 启用（active）机构（需确认）；users 全部账号；update_user 改账号平台角色 user|admin 或停用（需确认）；logout_user 强制下线（需确认）；settings / update_settings 实例设置（memory_enabled=false 会删除所有人的记忆；需确认）；audit 全平台审计；survey_stats 官网匿名问卷（/survey）收到多少份答卷；survey_export 导出全部答卷（survey_format=json 带题目原文 | csv 每份一行、多选题按选项展开成 0/1）；review_quality 深度审稿质量（limit = 天数）；expert_reviews 专家审阅页列表与答题数；expert_review_answers 导出某份审阅（review_id）的全部答案（上传题目包只能由管理员本人做）。重置密码不经 AI（AI 不经手密码）。',
+    description: '平台运营（只有平台运营账号能做）：tenants 机构列表；create_tenant 新建机构（name、admin_email；需确认）；set_tenant_status 停用（suspended）/ 启用（active）机构（需确认）；users 全部账号；update_user 改账号平台角色 user|admin 或停用（需确认）；logout_user 强制下线（需确认）；settings / update_settings 实例设置（memory_enabled=false 会删除所有人的记忆；需确认）；audit 全平台审计；survey_stats 官网匿名问卷（/survey）收到多少份答卷；survey_export 导出全部答卷（survey_format=json 带题目原文 | csv 每份一行、多选题按选项展开成 0/1）；review_quality 深度审稿质量（limit = 天数）；expert_reviews 专家审阅页列表与答题数；expert_review_answers 导出某份审阅（review_id）的全部答案；expert_review_export 汇总导出单份或全部专家审阅答案与后台参考对照表（survey_format=json|csv，可选 review_id）（上传题目包与对照表只能由管理员本人做）。重置密码不经 AI（AI 不经手密码）。',
     input: {
-      action: z.enum(['tenants', 'create_tenant', 'set_tenant_status', 'users', 'update_user', 'logout_user', 'settings', 'update_settings', 'audit', 'survey_stats', 'survey_export', 'review_quality', 'expert_reviews', 'expert_review_answers']),
+      action: z.enum(['tenants', 'create_tenant', 'set_tenant_status', 'users', 'update_user', 'logout_user', 'settings', 'update_settings', 'audit', 'survey_stats', 'survey_export', 'review_quality', 'expert_reviews', 'expert_review_answers', 'expert_review_export']),
       survey_format: z.enum(['json', 'csv']).optional(),
       review_id: z.string().optional(),
       tenant_id: z.string().optional(), user_id: z.string().optional(), name: z.string().max(60).optional(), admin_email: z.string().max(120).optional(),
@@ -176,6 +176,7 @@ export const ADMIN_TOOLS: ToolSpec[] = [
       survey_export: { method: 'GET', path: a => `/api/admin/surveys/clinician-writing/export${q({ format: a.survey_format })}` },
       expert_reviews: { method: 'GET', path: () => '/api/admin/expert-reviews' },
       expert_review_answers: { method: 'GET', path: a => `/api/admin/expert-reviews/${enc(a.review_id)}/answers` },
+      expert_review_export: { method: 'GET', path: a => `/api/admin/expert-reviews/export${q({ format: a.survey_format, id: a.review_id })}` },
     },
   },
   {

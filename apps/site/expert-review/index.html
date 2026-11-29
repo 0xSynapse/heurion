@@ -45,24 +45,44 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: 22px; margin: 0 0 8
 .overall { margin: 18px 0 8px; display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); }
 .bar { flex: 1; height: 4px; background: var(--line); }
 .bar > i { display: block; height: 100%; background: var(--green); width: 0; transition: width .3s; }
-nav.tabs { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); margin: 16px -20px 24px; padding: 0 20px; display: flex; gap: 0; overflow-x: auto; }
+.sticky-bar { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); margin: 16px -20px 24px; padding: 0 20px; }
+.tabs-wrap { position: relative; }
+.tabs-wrap.has-more::after { content: ''; position: absolute; top: 0; right: 0; bottom: 1px; width: 32px; pointer-events: none; background: linear-gradient(to right, transparent, var(--bg)); }
+nav.tabs { display: flex; gap: 0; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+nav.tabs::-webkit-scrollbar { display: none; }
 nav.tabs button { font: inherit; font-size: 14px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); padding: 12px 14px 10px; cursor: pointer; white-space: nowrap; }
-nav.tabs button.on { color: var(--text); border-bottom-color: var(--mint-text); }
+nav.tabs button.on { color: var(--text); border-bottom-color: var(--mint-text); font-weight: 500; }
 nav.tabs .n { font-family: var(--mono); font-size: 11px; margin-left: 6px; color: var(--faint); }
 nav.tabs .n.done { color: var(--green); }
-.sec-head { margin-bottom: 18px; }
+nav.tabs .min { font-size: 11px; margin-left: 4px; color: var(--faint); }
+.sec-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 0; font-size: 13px; color: var(--text-2); }
+.sec-bar-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sec-pill { font-family: var(--mono); font-size: 11px; padding: 2px 7px; border: 1px solid var(--line-strong); background: var(--raised); color: var(--text); }
+.sec-bar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sec-bar-actions button, .btn-inline { font: inherit; font-size: 12px; border: 1px solid var(--line-strong); background: var(--panel); color: var(--text); padding: 4px 10px; cursor: pointer; }
+.sec-bar-actions button:hover, .btn-inline:hover { border-color: var(--text); }
+.sec-bar-actions button.save-btn { border-color: var(--mint-text); color: var(--mint-text); }
+.sec-head { margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.sec-badge { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: var(--mint-text); margin-bottom: 4px; }
 .sec-head .meta { font-size: 13px; color: var(--muted); }
-.card { background: var(--panel); border: 1px solid var(--line); padding: 20px 22px; margin-bottom: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); padding: 20px 22px; margin-bottom: 16px; scroll-margin-top: 136px; }
 .card.complete { border-left: 3px solid var(--green); }
-.card h3 { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
+.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; }
+.card h3 { font-size: 15px; font-weight: 600; margin: 0; }
 .card .num { font-family: var(--mono); font-size: 11px; color: var(--faint); margin-right: 8px; }
+.card-tags { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.sec-tag { font-size: 11px; color: var(--muted); background: var(--raised); border: 1px solid var(--line); padding: 1px 7px; }
+.state-tag { font-size: 11px; color: var(--faint); border: 1px solid var(--line); padding: 1px 7px; }
+.state-tag.done { color: var(--green); border-color: var(--green); background: var(--green-soft); }
 .block { margin: 0 0 14px; }
 .block .lbl { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
 .block .txt { background: var(--raised); border: 1px solid var(--line); padding: 10px 14px; white-space: pre-wrap; word-break: break-word; font-family: var(--serif); font-size: 15px; line-height: 1.75; max-height: 420px; overflow: auto; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-@media (max-width: 720px) { .pair { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .pair { grid-template-columns: 1fr; } .card { scroll-margin-top: 164px; } }
 mark { background: var(--mark); color: inherit; padding: 0 2px; }
 .links { margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 14px; }
+.wx-hint { font-size: 12px; color: var(--muted); margin: -6px 0 12px; }
+.wx-hint.emph { color: var(--warn); }
 .q { margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed var(--line); }
 .q .ql { font-weight: 500; margin-bottom: 8px; }
 .opts { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -72,13 +92,20 @@ mark { background: var(--mark); color: inherit; padding: 0 2px; }
 .opts label.sel { border-color: var(--green); background: var(--green-soft); }
 textarea { font: inherit; width: 100%; border: 1px solid var(--line-strong); padding: 8px 12px; background: var(--bg-deep); color: var(--text); min-height: 64px; resize: vertical; }
 .opt-tag { font-size: 12px; color: var(--faint); font-weight: 400; margin-left: 6px; }
-.status { position: fixed; right: 16px; bottom: 16px; font-size: 13px; background: var(--panel); border: 1px solid var(--line); padding: 6px 12px; color: var(--muted); }
+.status { position: fixed; right: 16px; bottom: 16px; font-size: 13px; background: var(--panel); border: 1px solid var(--line); padding: 6px 12px; color: var(--muted); z-index: 10; }
 .status.err { color: var(--danger); border-color: var(--danger); }
-.pager { display: flex; justify-content: space-between; margin-top: 24px; }
+.pager { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
 .pager button { font: inherit; font-size: 14px; border: 1px solid var(--line-strong); background: transparent; color: var(--text); padding: 8px 18px; cursor: pointer; }
 .pager button.primary { background: var(--mint); border-color: var(--mint); color: var(--mint-ink); }
 .notice { background: var(--warn-soft); border: 1px solid var(--warn); padding: 14px 18px; color: var(--text); }
-.done-box { background: var(--green-soft); border: 1px solid var(--green); padding: 14px 18px; margin: 16px 0; }
+.done-box, .resume-box, .pause-box { background: var(--green-soft); border: 1px solid var(--green); padding: 14px 18px; margin: 14px 0; }
+.resume-box { background: var(--panel); border-color: var(--line-strong); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 14px; }
+.pause-box strong { display: block; margin-bottom: 4px; }
+.pause-box p { margin: 0 0 10px; font-size: 14px; color: var(--text-2); }
+.pause-secs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.pause-sec { font-size: 12px; padding: 2px 8px; border: 1px solid var(--line-strong); background: var(--panel); color: var(--text-2); }
+.pause-sec.done { border-color: var(--green); color: var(--green); }
+.pause-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 </style>
 </head>
 <body>
@@ -87,8 +114,19 @@ textarea { font: inherit; width: 100%; border: 1px solid var(--line-strong); pad
   <h1 id="title">正在加载…</h1>
   <div class="intro" id="intro"></div>
   <div class="overall" id="overall" hidden><span id="overall-text"></span><div class="bar"><i id="overall-bar"></i></div></div>
-  <div id="all-done" class="done-box" hidden>全部完成，非常感谢！答案已自动保存，您可以随时回来修改。</div>
-  <nav class="tabs" id="tabs" hidden></nav>
+  <div id="resume-box" class="resume-box" hidden></div>
+  <div id="pause-box" class="pause-box" hidden></div>
+  <div id="all-done" class="done-box" hidden>全部完成，非常感谢！答案已自动保存，您可以随时回来修改或关闭页面。</div>
+  <div class="sticky-bar" id="sticky-bar" hidden>
+    <div class="tabs-wrap" id="tabs-wrap"><nav class="tabs" id="tabs"></nav></div>
+    <div class="sec-bar">
+      <div class="sec-bar-info" id="sec-bar-info"></div>
+      <div class="sec-bar-actions">
+        <button type="button" id="btn-next-todo">跳到下一未答题</button>
+        <button type="button" class="save-btn" id="btn-save-pause">保存并稍后继续</button>
+      </div>
+    </div>
+  </div>
   <main id="main"></main>
 </div>
 <div class="status" id="status" hidden></div>
@@ -96,6 +134,7 @@ textarea { font: inherit; width: 100%; border: 1px solid var(--line-strong); pad
 (() => {
   const token = location.pathname.split('/').filter(Boolean).pop() || ''
   const api = `/api/public/expert-review/${encodeURIComponent(token)}`
+  const isWeChat = /MicroMessenger/i.test(navigator.userAgent)
   const $ = id => document.getElementById(id)
   let pkg = null, answers = {}, progress = null, current = 0
 
@@ -109,73 +148,255 @@ textarea { font: inherit; width: 100%; border: 1px solid var(--line-strong); pad
     for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false) n.append(k instanceof Node ? k : document.createTextNode(String(k)))
     return n
   }
-  /** 文字里标出要核对的片段（纯文字插入，不解析 HTML） */
+  const isDigit = c => c >= '0' && c <= '9'
+  const isWordChar = c => (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || isDigit(c) || c === '_'
+  const isAsciiLetter = c => (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
+  const validMatch = (text, start, tok) => {
+    const end = start + tok.length
+    const prev = start > 0 ? text[start - 1] : ''
+    const nxt = end < text.length ? text[end] : ''
+    const nxt2 = end + 1 < text.length ? text[end + 1] : ''
+    if (isDigit(tok[0]) && prev && (isDigit(prev) || prev === '.')) return false
+    if (isDigit(tok[tok.length - 1]) && nxt && (isDigit(nxt) || (nxt === '.' && isDigit(nxt2)))) return false
+    if (isAsciiLetter(tok[0]) && prev && isWordChar(prev)) return false
+    if (isAsciiLetter(tok[tok.length - 1]) && nxt && isWordChar(nxt)) return false
+    return true
+  }
+  /** 文字里标出要核对的片段（无正则后行断言，兼容旧版 iOS / 微信内核；数字与英文词均按边界匹配） */
   const marked = (text, hl) => {
     const box = el('div', { class: 'txt' })
-    const parts = (hl || []).filter(Boolean).sort((a, b) => b.length - a.length)
+    const parts = [...new Set((hl || []).filter(Boolean))].sort((a, b) => b.length - a.length)
     if (!parts.length) { box.textContent = text; return box }
-    const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    const re = new RegExp(parts.map(esc).join('|'), 'g')
-    let last = 0
-    for (const m of text.matchAll(re)) {
-      box.append(text.slice(last, m.index), el('mark', {}, m[0]))
-      last = m.index + m[0].length
+    const candidates = []
+    for (const p of parts) {
+      let from = 0
+      while (from <= text.length - p.length) {
+        const idx = text.indexOf(p, from)
+        if (idx === -1) break
+        if (validMatch(text, idx, p)) candidates.push({ start: idx, end: idx + p.length })
+        from = idx + p.length
+      }
     }
-    box.append(text.slice(last))
+    if (!candidates.length) { box.textContent = text; return box }
+    candidates.sort((a, b) => (a.start - b.start) || ((b.end - b.start) - (a.end - a.start)))
+    const spans = []
+    let cursor = 0
+    for (const c of candidates) {
+      if (c.start >= cursor) { spans.push(c); cursor = c.end }
+    }
+    let last = 0
+    for (const s of spans) {
+      if (s.start > last) box.append(text.slice(last, s.start))
+      box.append(el('mark', {}, text.slice(s.start, s.end)))
+      last = s.end
+    }
+    if (last < text.length) box.append(text.slice(last))
     return box
   }
 
-  // —— 保存：选择题立即保存，文字题停顿 0.8 秒后保存；失败自动重试 ——
+  // —— 保存：选择题立即保存，文字题停顿 0.8 秒后保存；切后台/关闭页面时同步发 keepalive 保底；支持手动保存暂停 ——
   const pending = new Map()
-  let timer = null, saving = false
+  let timer = null, savingPromise = null
   const status = (text, err) => { const s = $('status'); s.hidden = !text; s.textContent = text || ''; s.classList.toggle('err', !!err) }
   const queue = (key, value, delay) => {
     pending.set(key, value)
     clearTimeout(timer)
     status('有未保存的修改…')
-    timer = setTimeout(flush, delay)
+    timer = setTimeout(() => flush(false), delay)
   }
-  async function flush() {
-    if (saving || !pending.size) return
-    saving = true
+  async function flush(useKeepalive = false) {
+    if (useKeepalive) {
+      if (!pending.size) return true
+      clearTimeout(timer); timer = null
+      const batch = [...pending.entries()].map(([key, value]) => ({ key, value }))
+      pending.clear()
+      try {
+        fetch(`${api}/answers`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ answers: batch }),
+          keepalive: true,
+        }).catch(() => {
+          for (const b of batch) if (!pending.has(b.key)) pending.set(b.key, b.value)
+        })
+      } catch {
+        for (const b of batch) if (!pending.has(b.key)) pending.set(b.key, b.value)
+      }
+      return true
+    }
+    if (savingPromise) {
+      await savingPromise
+      if (!pending.size) return true
+    }
+    if (!pending.size) return true
+    clearTimeout(timer); timer = null
     const batch = [...pending.entries()].map(([key, value]) => ({ key, value }))
     pending.clear()
     status('正在保存…')
-    try {
-      const r = await fetch(`${api}/answers`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answers: batch }) })
-      const j = await r.json()
-      if (!r.ok) throw new Error(j.error || `保存失败（${r.status}）`)
-      progress = j.progress
-      renderProgress()
-      status('已保存')
-      setTimeout(() => { if (!pending.size && !saving) status('') }, 1500)
-    } catch (e) {
-      for (const b of batch) if (!pending.has(b.key)) pending.set(b.key, b.value)
-      status(`保存失败，稍后自动重试：${e.message}`, true)
-      clearTimeout(timer); timer = setTimeout(flush, 5000)
-    } finally { saving = false; if (pending.size && !timer) timer = setTimeout(flush, 500) }
+    const run = (async () => {
+      try {
+        const r = await fetch(`${api}/answers`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ answers: batch }),
+        })
+        const j = await r.json()
+        if (!r.ok) throw new Error(j.error || `保存失败（${r.status}）`)
+        if (!pending.size) progress = j.progress
+        renderProgress()
+        status('已保存')
+        setTimeout(() => { if (!pending.size && !savingPromise) status('') }, 1500)
+        return true
+      } catch (e) {
+        for (const b of batch) if (!pending.has(b.key)) pending.set(b.key, b.value)
+        status(`保存失败，稍后自动重试：${e.message}`, true)
+        clearTimeout(timer); timer = setTimeout(() => flush(false), 5000)
+        return false
+      } finally {
+        savingPromise = null
+        if (pending.size && !timer) timer = setTimeout(() => flush(false), 500)
+      }
+    })()
+    savingPromise = run
+    return run
   }
-  window.addEventListener('beforeunload', e => { if (pending.size || saving) { flush(); e.preventDefault(); e.returnValue = '' } })
+  const flushBackground = () => { if (pending.size) flush(true) }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushBackground() })
+  window.addEventListener('pagehide', flushBackground)
+  window.addEventListener('beforeunload', e => { if (pending.size || savingPromise) { flushBackground(); e.preventDefault(); e.returnValue = '' } })
 
-  function renderProgress() {
-    if (!progress) return
-    const { answered, total, bySection } = progress
-    $('overall').hidden = false
-    $('overall-text').textContent = `已完成 ${answered} / ${total} 题`
-    $('overall-bar').style.width = total ? `${Math.round(answered / total * 100)}%` : '0'
-    $('all-done').hidden = !(total && answered >= total)
-    pkg.sections.forEach((s, i) => {
-      const n = document.querySelector(`[data-tab="${i}"] .n`)
-      const p = bySection[s.id] || { answered: 0, total: 0 }
-      if (n) { n.textContent = `${p.answered}/${p.total}`; n.classList.toggle('done', p.total > 0 && p.answered >= p.total) }
-    })
-    document.querySelectorAll('.card[data-item]').forEach(c => c.classList.toggle('complete', itemComplete(c.dataset.item)))
-  }
+  const hasAns = k => Boolean((answers[k] || '').trim())
   const visible = (it, q) => !q.when || q.when.values.includes(answers[`${it.key}.${q.when.key}`] || '')
   function itemComplete(key) {
     for (const s of pkg.sections) for (const it of s.items) if (it.key === key)
-      return it.questions.every(q => q.optional || !visible(it, q) || !!answers[`${it.key}.${q.key}`])
+      return it.questions.every(q => q.optional || !visible(it, q) || hasAns(`${it.key}.${q.key}`))
     return false
+  }
+  function computeLocalProgress() {
+    if (!pkg) return { answered: 0, total: 0, bySection: {} }
+    const bySection = {}
+    let answered = 0, total = 0
+    for (const s of pkg.sections) {
+      const t = { answered: 0, total: 0 }
+      for (const it of s.items) for (const q of it.questions) {
+        if (q.optional || !visible(it, q)) continue
+        t.total++
+        if (hasAns(`${it.key}.${q.key}`)) t.answered++
+      }
+      bySection[s.id] = t
+      answered += t.answered
+      total += t.total
+    }
+    return { answered, total, bySection }
+  }
+  const overallItemCounts = () => {
+    let done = 0, tot = 0
+    for (const s of pkg?.sections || []) {
+      tot += s.items.length
+      done += s.items.filter(it => itemComplete(it.key)).length
+    }
+    return { done, tot }
+  }
+  const updateTabsFade = () => {
+    const wrap = $('tabs-wrap'), tabs = $('tabs')
+    if (!wrap || !tabs) return
+    wrap.classList.toggle('has-more', tabs.scrollWidth > tabs.clientWidth + tabs.scrollLeft + 4)
+  }
+
+  function renderProgress() {
+    if (!progress || !pkg) return
+    const { answered, total, bySection } = progress
+    const { done: doneItemsAll, tot: totalItemsAll } = overallItemCounts()
+    $('overall').hidden = false
+    $('overall-text').textContent = `总进度：已完成 ${doneItemsAll} / ${totalItemsAll} 题（${answered} / ${total} 必答问）`
+    $('overall-bar').style.width = totalItemsAll ? `${Math.round(doneItemsAll / totalItemsAll * 100)}%` : '0'
+    $('all-done').hidden = !(total && answered >= total)
+    if (answered >= total && total > 0) $('resume-box').hidden = true
+    pkg.sections.forEach((s, i) => {
+      const n = document.querySelector(`[data-tab="${i}"] .n`)
+      const doneItems = s.items.filter(it => itemComplete(it.key)).length
+      if (n) { n.textContent = `${doneItems}/${s.items.length}题`; n.classList.toggle('done', s.items.length > 0 && doneItems >= s.items.length) }
+    })
+    const curSec = pkg.sections[current]
+    if (curSec) {
+      const cp = bySection[curSec.id] || { answered: 0, total: 0 }
+      const doneItems = curSec.items.filter(it => itemComplete(it.key)).length
+      $('sec-bar-info').replaceChildren(
+        el('span', { class: 'sec-pill' }, `板块 ${current + 1} / ${pkg.sections.length}`),
+        el('strong', {}, curSec.title),
+        el('span', {}, `· 已完成 ${doneItems}/${curSec.items.length} 题（${cp.answered}/${cp.total} 必答问）`),
+      )
+      const hp = $('sec-head-prog')
+      if (hp) hp.textContent = `本板块已完成 ${doneItems}/${curSec.items.length} 题（${cp.answered}/${cp.total} 必答问）`
+    }
+    const nextBtn = $('btn-next-todo')
+    if (nextBtn) nextBtn.hidden = total > 0 && answered >= total
+    document.querySelectorAll('.card[data-item]').forEach(c => {
+      const ok = itemComplete(c.dataset.item)
+      c.classList.toggle('complete', ok)
+      const st = c.querySelector('[data-state]')
+      if (st) {
+        st.textContent = ok ? '已完成' : '待作答'
+        st.classList.toggle('done', ok)
+      }
+    })
+  }
+
+  function jumpToNextIncomplete() {
+    if (!pkg) return
+    const order = []
+    for (let k = 0; k < pkg.sections.length; k++) order.push((current + k) % pkg.sections.length)
+    for (const si of order) {
+      const s = pkg.sections[si]
+      const target = s.items.find(it => !itemComplete(it.key))
+      if (target) {
+        if (si !== current) show(si)
+        const card = document.querySelector(`.card[data-item="${CSS.escape(target.key)}"]`)
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        return
+      }
+    }
+    $('all-done').hidden = false
+    $('all-done').scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+
+  async function saveNow() {
+    const ok = await flush(false)
+    if (!ok) return
+    const box = $('pause-box')
+    const nowStr = new Date().toLocaleTimeString('zh-CN', { hour12: false })
+    const { answered = 0, total = 0 } = progress || {}
+    const { done: doneItemsAll, tot: totalItemsAll } = overallItemCounts()
+    const secs = pkg.sections.map(s => {
+      const doneItems = s.items.filter(it => itemComplete(it.key)).length
+      const done = s.items.length > 0 && doneItems >= s.items.length
+      return el('span', { class: `pause-sec${done ? ' done' : ''}` }, `${s.title}：${doneItems}/${s.items.length}题`)
+    })
+    let copyMsg = null
+    const copyBtn = el('button', {
+      type: 'button', class: 'btn-inline',
+      onclick: async () => {
+        try {
+          await navigator.clipboard.writeText(location.href)
+          copyMsg.textContent = '已复制链接'
+        } catch {
+          copyMsg.textContent = isWeChat ? '请点右上角「···」选择「复制链接」保存当前网址' : '请直接从浏览器地址栏复制或收藏当前网址'
+        }
+      },
+    }, '复制当前链接')
+    copyMsg = el('span', { style: 'font-size:12px;color:var(--muted)' })
+    box.replaceChildren(
+      el('strong', {}, `进度已安全保存：已完成 ${doneItemsAll} / ${totalItemsAll} 题（${answered} / ${total} 必答问 · 保存于 ${nowStr}）`),
+      el('p', {}, '现在可以放心关闭页面或切去处理其他事务；下次重新打开同一个链接，会自动恢复到当前进度。'),
+      el('div', { class: 'pause-secs' }, secs),
+      el('div', { class: 'pause-actions' },
+        copyBtn,
+        el('button', { type: 'button', class: 'btn-inline', onclick: () => { box.hidden = true } }, '继续填写'),
+        copyMsg,
+      ),
+    )
+    box.hidden = false
+    scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   function question(it, q) {
@@ -193,6 +414,8 @@ textarea { font: inherit; width: 100%; border: 1px solid var(--line-strong); pad
           opts.querySelectorAll('label').forEach(l => l.classList.toggle('sel', l.querySelector('input').checked))
           queue(k, o, 0)
           refreshConditions(it)
+          progress = computeLocalProgress()
+          renderProgress()
         })
         opts.append(lab)
       }
@@ -200,7 +423,15 @@ textarea { font: inherit; width: 100%; border: 1px solid var(--line-strong); pad
     } else {
       const ta = el('textarea', { rows: 2 })
       ta.value = answers[k] || ''
-      ta.addEventListener('input', () => { answers[k] = ta.value; queue(k, ta.value, 800) })
+      ta.addEventListener('input', () => {
+        const prevHas = hasAns(k)
+        answers[k] = ta.value
+        queue(k, ta.value.trim() ? ta.value : '', 800)
+        if (prevHas !== hasAns(k)) {
+          progress = computeLocalProgress()
+          renderProgress()
+        }
+      })
       box.append(ta)
     }
     box.hidden = !visible(it, q)
@@ -208,14 +439,31 @@ textarea { font: inherit; width: 100%; border: 1px solid var(--line-strong); pad
   }
   function refreshConditions(it) {
     for (const q of it.questions) {
-      const box = document.querySelector(`[data-q="${CSS.escape(`${it.key}.${q.key}`)}"]`)
-      if (box) box.hidden = !visible(it, q)
+      const qk = `${it.key}.${q.key}`
+      const vis = visible(it, q)
+      const box = document.querySelector(`[data-q="${CSS.escape(qk)}"]`)
+      if (box) box.hidden = !vis
+      if (!vis && (answers[qk] !== undefined && answers[qk] !== '')) {
+        delete answers[qk]
+        if (box) {
+          box.querySelectorAll('input').forEach(inp => { inp.checked = false })
+          box.querySelectorAll('label').forEach(l => l.classList.remove('sel'))
+          box.querySelectorAll('textarea').forEach(ta => { ta.value = '' })
+        }
+        queue(qk, '', 0)
+      }
     }
   }
 
-  function item(it, idx) {
+  function item(it, idx, secTitle) {
     const card = el('section', { class: 'card', 'data-item': it.key })
-    if (it.title) card.append(el('h3', {}, el('span', { class: 'num' }, String(idx + 1).padStart(2, '0')), it.title))
+    card.append(el('div', { class: 'card-head' },
+      el('h3', {}, el('span', { class: 'num' }, String(idx + 1).padStart(2, '0')), it.title || `第 ${idx + 1} 题`),
+      el('div', { class: 'card-tags' },
+        el('span', { class: 'sec-tag' }, secTitle),
+        el('span', { class: 'state-tag', 'data-state': true }, '待作答'),
+      ),
+    ))
     for (const b of it.blocks || []) {
       const one = (label, text, hl) => el('div', { class: 'block' }, el('div', { class: 'lbl' }, label), marked(text, hl))
       card.append(b.compare ? el('div', { class: 'pair' }, one(b.label, b.text, b.highlight), one(b.compare.label, b.compare.text, b.compare.highlight)) : one(b.label, b.text, b.highlight))
@@ -223,25 +471,45 @@ textarea { font: inherit; width: 100%; border: 1px solid var(--line-strong); pad
     const links = [...(it.links || []).map(l => el('a', { href: l.url, target: '_blank', rel: 'noopener noreferrer' }, l.label)),
       ...(it.files || []).map(f => el('a', { href: `${api}/files/${encodeURIComponent(f)}`, download: f }, `下载 ${f}`))]
     if (links.length) card.append(el('div', { class: 'links' }, links))
+    if (it.files?.length) {
+      card.append(el('div', { class: `wx-hint${isWeChat ? ' emph' : ''}` }, '提示：如在微信内置浏览器无法直接下载 Word 附件，请点右上角「···」选择在默认浏览器中打开。'))
+    }
     for (const q of it.questions) card.append(question(it, q))
     return card
   }
 
   function show(i) {
     current = Math.max(0, Math.min(pkg.sections.length - 1, i))
-    document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', Number(b.dataset.tab) === current))
+    document.querySelectorAll('nav.tabs button').forEach(b => {
+      const on = Number(b.dataset.tab) === current
+      b.classList.toggle('on', on)
+      if (on && b.scrollIntoView) b.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+    })
     const s = pkg.sections[current]
     const main = $('main')
     main.replaceChildren()
-    const head = el('div', { class: 'sec-head' }, el('h2', {}, s.title),
-      s.minutes ? el('div', { class: 'meta' }, `共 ${s.items.length} 题 · 预计约 ${s.minutes} 分钟`) : el('div', { class: 'meta' }, `共 ${s.items.length} 题`))
+    const head = el('div', { class: 'sec-head' },
+      el('div', { class: 'sec-badge' }, `板块 ${current + 1} / ${pkg.sections.length}`),
+      el('h2', {}, s.title),
+      el('div', { class: 'meta' },
+        `共 ${s.items.length} 题`,
+        s.minutes ? ` · 预计约 ${s.minutes} 分钟` : '',
+        ' · ',
+        el('span', { id: 'sec-head-prog' }),
+      ),
+    )
     main.append(head)
     if (s.intro?.length) main.append(el('div', { class: 'sec-intro' }, s.intro.map(p => el('p', {}, p))))
-    s.items.forEach((it, k) => main.append(item(it, k)))
+    s.items.forEach((it, k) => main.append(item(it, k, s.title)))
     main.append(el('div', { class: 'pager' },
-      current > 0 ? el('button', { onclick: () => { show(current - 1); scrollTo(0, 0) } }, '← 上一部分') : el('span'),
-      current < pkg.sections.length - 1 ? el('button', { class: 'primary', onclick: () => { show(current + 1); scrollTo(0, 0) } }, '下一部分 →') : el('span')))
+      current > 0 ? el('button', { type: 'button', onclick: () => { show(current - 1); scrollTo(0, 0) } }, '← 上一部分') : el('span'),
+      el('button', { type: 'button', onclick: saveNow }, '保存并稍后继续'),
+      current < pkg.sections.length - 1
+        ? el('button', { type: 'button', class: 'primary', onclick: () => { show(current + 1); scrollTo(0, 0) } }, '下一部分 →')
+        : el('button', { type: 'button', class: 'primary', onclick: saveNow }, '保存进度'),
+    ))
     renderProgress()
+    requestAnimationFrame(updateTabsFade)
     try { localStorage.setItem(`er:${token}:sec`, String(current)) } catch { /* 无痕模式等 */ }
   }
 
@@ -259,11 +527,46 @@ textarea { font: inherit; width: 100%; border: 1px solid var(--line-strong); pad
     document.title = `${pkg.title} · Heurion`
     $('title').textContent = pkg.title
     $('intro').replaceChildren(...(pkg.intro || []).map(p => el('p', {}, p)))
-    const tabs = $('tabs')
-    tabs.hidden = false
-    tabs.replaceChildren(...pkg.sections.map((s, i) => el('button', { 'data-tab': i, onclick: () => show(i) }, s.title, el('span', { class: 'n' }))))
+    $('sticky-bar').hidden = false
+    $('tabs').replaceChildren(...pkg.sections.map((s, i) =>
+      el('button', { type: 'button', 'data-tab': i, onclick: () => { show(i); scrollTo(0, 0) } },
+        s.title,
+        el('span', { class: 'n' }),
+        s.minutes ? el('span', { class: 'min' }, `~${s.minutes}m`) : null,
+      ),
+    ))
+    $('tabs').addEventListener('scroll', updateTabsFade, { passive: true })
+    window.addEventListener('resize', updateTabsFade)
+    $('btn-next-todo').onclick = jumpToNextIncomplete
+    $('btn-save-pause').onclick = saveNow
+    const { done: doneItemsAll, tot: totalItemsAll } = overallItemCounts()
+    if (progress && progress.answered > 0 && progress.answered < progress.total) {
+      const rb = $('resume-box')
+      rb.replaceChildren(
+        el('span', {}, `已为您恢复上次进度（已完成 ${doneItemsAll} / ${totalItemsAll} 题，${progress.answered} / ${progress.total} 必答问），可随时中断保存、下次打开同一链接继续。`),
+        el('button', { type: 'button', class: 'btn-inline', onclick: jumpToNextIncomplete }, '跳到下一未答题'),
+      )
+      rb.hidden = false
+    }
+    const secHasTodo = si => {
+      const s = pkg.sections[si]
+      return s ? s.items.some(it => !itemComplete(it.key)) : false
+    }
     let start = 0
-    try { start = Number(localStorage.getItem(`er:${token}:sec`) || 0) || 0 } catch { /* 忽略 */ }
+    let savedSec = null
+    try { savedSec = localStorage.getItem(`er:${token}:sec`) } catch { /* 忽略 */ }
+    if (savedSec !== null && savedSec !== '') {
+      const idx = Number(savedSec)
+      if (Number.isInteger(idx) && idx >= 0 && idx < pkg.sections.length && secHasTodo(idx)) {
+        start = idx
+      } else {
+        const firstTodo = pkg.sections.findIndex((_, i) => secHasTodo(i))
+        start = firstTodo >= 0 ? firstTodo : (Number.isInteger(idx) && idx >= 0 && idx < pkg.sections.length ? idx : 0)
+      }
+    } else {
+      const firstTodo = pkg.sections.findIndex((_, i) => secHasTodo(i))
+      if (firstTodo >= 0) start = firstTodo
+    }
     show(start)
   }
   load()

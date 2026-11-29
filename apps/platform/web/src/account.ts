@@ -810,29 +810,67 @@ async function openAdmin(me: Me, api: <T = any>(path: string, opts?: RequestInit
     box.querySelector<HTMLButtonElement>('#surveyJson')!.onclick = () => void save('json')
   }
   void renderSurveys().catch(err => notify((err as Error).message, true))
-  // 专家审阅页（review/expert-review.ts）：上传题目包（实验脚本 build_review.py 生成的 JSON），新建时私密链接只显示这一次；替换题目时链接与答案不变
+  // 专家审阅页（review/expert-review.ts）：上传题目包与私密参考对照表，自动存库；新建时私密链接只显示这一次；支持按单份或全部汇总导出 CSV / JSON
   const renderExpertReviews = async () => {
-    const list = await api<Array<{ id: string; title: string; created_at: string; updated_at: string; answers: number }>>('/api/admin/expert-reviews')
+    const list = await api<Array<{ id: string; title: string; created_at: string; updated_at: string; answers: number; has_reference_key?: boolean; last_answer_at?: string | null; progress?: { answered: number; total: number } }>>('/api/admin/expert-reviews')
     const box = dlg.querySelector('#adminExpertReviews')!
     const t = (s: string) => new Date(s).toLocaleString('zh-CN', { hour12: false })
-    box.innerHTML = `<div><b>专家审阅</b> <span class="muted small">给受邀医生的私密页面：凭链接免登录作答，答案自动保存</span></div>
-      ${list.length ? `<table class="mini-table"><tbody>${list.map(r => `<tr data-er="${esc(r.id)}">
-        <td>${esc(r.title)}<div class="muted small">建于 ${t(r.created_at)} · 题目更新于 ${t(r.updated_at)} · 已答 ${r.answers} 问</div></td>
-        <td style="white-space:nowrap"><button data-act="replace">替换题目</button> <button data-act="export">${icon('download')} 导出答案</button></td></tr>`).join('')}</tbody></table>` : '<div class="muted small">还没有专家审阅</div>'}
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="erNew">新建专家审阅…</button></div>
+    const totalAnswers = list.reduce((s, r) => s + r.answers, 0)
+    const keysCount = list.filter(r => r.has_reference_key).length
+    box.innerHTML = `<div><b>专家审阅</b> <span class="muted small">给受邀医生的私密页面：凭链接免登录作答，答案与参考对照表均存后台库（不进 git）</span></div>
+      <div class="muted small">共 <b>${list.length}</b> 份审阅 · 已收 <b>${totalAnswers}</b> 条答案 · 已绑定参考对照表 <b>${keysCount}</b>/${list.length}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="erNew">新建专家审阅…</button>
+        <button id="erAllCsv" ${list.length ? '' : 'disabled'}>${icon('download')} 汇总导出 CSV</button>
+        <button id="erAllJson" ${list.length ? '' : 'disabled'}>${icon('download')} 汇总导出 JSON</button>
+      </div>
+      <span class="muted small">CSV 每题一行（UTF-8 BOM），自动拼接后台已存的参考结果对照列，可直接用 Excel、SPSS 或 R 打开；JSON 含题目原文、答案与对照表。</span>
+      ${list.length ? `<table class="mini-table"><tbody>${list.map(r => {
+        const progText = r.progress ? `必答 ${r.progress.answered}/${r.progress.total}` : `已答 ${r.answers} 问`
+        const lastText = r.last_answer_at ? ` · 最近作答 ${t(r.last_answer_at)}` : ''
+        const keyBadge = r.has_reference_key ? '<span style="color:var(--green,#1B6B4A)">已存参考对照表</span>' : '<span class="muted">未传参考对照表</span>'
+        return `<tr data-er="${esc(r.id)}">
+          <td>${esc(r.title)}<div class="muted small">建于 ${t(r.created_at)} · 更新于 ${t(r.updated_at)} · ${progText}（共 ${r.answers} 条）${lastText} · ${keyBadge}</div></td>
+          <td style="white-space:nowrap">
+            <button data-act="replace">替换题目</button>
+            <button data-act="key">上传参考结果</button>
+            <button data-act="csv">${icon('download')} CSV</button>
+            <button data-act="json">${icon('download')} JSON</button>
+          </td></tr>`
+      }).join('')}</tbody></table>` : '<div class="muted small">还没有专家审阅</div>'}
       <div id="erLink" hidden></div>
       <input type="file" id="erFile" accept="application/json,.json" hidden>`
     const file = box.querySelector<HTMLInputElement>('#erFile')!
+    let mode: 'new' | 'replace' | 'key' = 'new'
     let target: string | null = null
-    const pick = (id: string | null) => { target = id; file.value = ''; file.click() }
-    box.querySelector<HTMLButtonElement>('#erNew')!.onclick = () => pick(null)
+    const pick = (m: 'new' | 'replace' | 'key', id: string | null) => { mode = m; target = id; file.value = ''; file.click() }
+    const exportReview = async (format: 'csv' | 'json', id?: string) => {
+      try {
+        const qs = new URLSearchParams({ format, ...(id ? { id } : {}) }).toString()
+        const r = await api<{ filename: string; mime: string; reviews_count: number; count: number; content: string }>(`/api/admin/expert-reviews/export?${qs}`)
+        const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([r.content], { type: r.mime })), download: r.filename })
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
+        notify(`已导出 ${r.reviews_count} 份审阅共 ${r.count} 条答案`)
+      } catch (err) { notify((err as Error).message, true) }
+    }
+    box.querySelector<HTMLButtonElement>('#erNew')!.onclick = () => pick('new', null)
+    box.querySelector<HTMLButtonElement>('#erAllCsv')!.onclick = () => void exportReview('csv')
+    box.querySelector<HTMLButtonElement>('#erAllJson')!.onclick = () => void exportReview('json')
     file.onchange = async () => {
       const f = file.files?.[0]
       if (!f) return
       try {
-        const body = JSON.parse(await f.text()) as Record<string, unknown>
-        if (target) body.id = target
-        const r = await api<{ id: string; token?: string; path?: string; replaced?: boolean }>('/api/admin/expert-reviews', { method: 'POST', body: JSON.stringify(body) })
+        const parsed = JSON.parse(await f.text()) as unknown
+        if (mode === 'key' && target) {
+          const r = await api<{ id: string; has_reference_key: boolean; keys: number }>(`/api/admin/expert-reviews/${encodeURIComponent(target)}/reference-key`, { method: 'PUT', body: JSON.stringify(parsed) })
+          await renderExpertReviews()
+          notify(r.has_reference_key ? `已存后台对照表（${r.keys} 条键，盲评链接不可见）` : '已清空参考对照表')
+          return
+        }
+        const body = parsed as Record<string, unknown>
+        if (mode === 'replace' && target) body.id = target
+        const r = await api<{ id: string; token?: string; path?: string; replaced?: boolean; has_reference_key?: boolean }>('/api/admin/expert-reviews', { method: 'POST', body: JSON.stringify(body) })
         await renderExpertReviews()
         if (r.path) {
           // 链接只在这里显示一次（服务器只存哈希）：请复制后发给医生
@@ -841,20 +879,15 @@ async function openAdmin(me: Me, api: <T = any>(path: string, opts?: RequestInit
           link.hidden = false
           link.innerHTML = `<div class="danger-confirm">医生的私密链接只显示这一次，请现在复制并妥善发送：<br><code style="word-break:break-all">${esc(url)}</code><br><button id="erCopy">复制链接</button></div>`
           link.querySelector<HTMLButtonElement>('#erCopy')!.onclick = () => void navigator.clipboard.writeText(url).then(() => notify('已复制'))
-        } else notify('题目已替换，链接和已填答案不变')
+        } else notify(`题目已替换，链接和已填答案不变${r.has_reference_key ? '（参考对照表已在后台保存）' : ''}`)
       } catch (err) { notify((err as Error).message, true) }
     }
     box.querySelectorAll<HTMLTableRowElement>('tr[data-er]').forEach(row => {
       const id = row.dataset.er!
-      row.querySelector<HTMLButtonElement>('[data-act="replace"]')!.onclick = () => pick(id)
-      row.querySelector<HTMLButtonElement>('[data-act="export"]')!.onclick = async () => {
-        try {
-          const r = await api<unknown>(`/api/admin/expert-reviews/${encodeURIComponent(id)}/answers`)
-          const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' })), download: `expert-review-${id.slice(0, 8)}-${new Date().toISOString().slice(0, 10)}.json` })
-          a.click()
-          setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
-        } catch (err) { notify((err as Error).message, true) }
-      }
+      row.querySelector<HTMLButtonElement>('[data-act="replace"]')!.onclick = () => pick('replace', id)
+      row.querySelector<HTMLButtonElement>('[data-act="key"]')!.onclick = () => pick('key', id)
+      row.querySelector<HTMLButtonElement>('[data-act="csv"]')!.onclick = () => void exportReview('csv', id)
+      row.querySelector<HTMLButtonElement>('[data-act="json"]')!.onclick = () => void exportReview('json', id)
     })
   }
   void renderExpertReviews().catch(err => notify((err as Error).message, true))

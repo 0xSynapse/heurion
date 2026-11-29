@@ -6,12 +6,20 @@ sys.path.insert(0, os.path.dirname(__file__))
 import score
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATASET = os.path.normpath(os.path.join(ROOT, '..', 'dataset'))
+USE_OUT = os.path.isdir(os.path.join(ROOT, 'out'))
+CORPUS_DIR = os.path.join(ROOT, 'out') if USE_OUT else os.path.join(DATASET, 'corpus')
+RESULTS_DIR = os.path.join(ROOT, 'results') if USE_OUT else os.path.join(DATASET, 'results')
+
+
+def runs_parent(d):
+    return os.path.join(ROOT, 'out', d, 'runs') if USE_OUT else os.path.join(DATASET, 'runs', d)
 
 
 def arms():
     found = set()
-    for d in os.listdir(os.path.join(ROOT, 'out')):
-        r = os.path.join(ROOT, 'out', d, 'runs')
+    for d in os.listdir(CORPUS_DIR):
+        r = runs_parent(d)
         if re.fullmatch(r'[QP]\d\d', d) and os.path.isdir(r):
             found |= {a for a in os.listdir(r) if os.path.exists(os.path.join(r, a, 'score.json'))}
     return sorted(found)
@@ -20,16 +28,17 @@ def arms():
 def summarize(arm):
     rows = []
     tasks_file = 'tasks_b.json' if arm.endswith('-b') else 'tasks_c.json' if arm.endswith('-c') else 'tasks.json'
-    for d in sorted(os.listdir(os.path.join(ROOT, 'out'))):
-        run = os.path.join(ROOT, 'out', d, 'runs', arm)
+    for d in sorted(os.listdir(CORPUS_DIR)):
+        run = os.path.join(runs_parent(d), arm)
         if not re.fullmatch(r'[QP]\d\d', d) or not os.path.exists(os.path.join(run, 'score.json')):
             continue
         res = os.path.join(run, 'result.docx')
+        case_dir = os.path.join(CORPUS_DIR, d)
         try:
-            sc = score.score(os.path.join(ROOT, 'out', d), res, tasks_file)
+            sc = score.score(case_dir, res, tasks_file)
         except Exception as e:
             sc = dict(id=d, broken=str(e)[:200])
-        meta = json.load(open(os.path.join(ROOT, 'out', d, 'meta.json')))
+        meta = json.load(open(os.path.join(case_dir, 'meta.json')))
         log = json.load(open(os.path.join(run, 'log.json')))['log'] if os.path.exists(os.path.join(run, 'log.json')) else []
         if '-doc' in arm:
             score.apply_doctor(sc, log)
@@ -39,8 +48,8 @@ def summarize(arm):
         sc['seconds'] = round(sum(l.get('seconds') or 0 for l in log), 1)
         sc['task_errors'] = [l['task'] for l in log if l.get('error')]
         rows.append(sc)
-    os.makedirs(os.path.join(ROOT, 'results'), exist_ok=True)
-    json.dump(rows, open(os.path.join(ROOT, 'results', f'{arm}.json'), 'w'), ensure_ascii=False, indent=1)
+    os.makedirs(RESULTS_DIR, exist_ok=True)
+    json.dump(rows, open(os.path.join(RESULTS_DIR, f'{arm}.json'), 'w'), ensure_ascii=False, indent=1)
     return rows
 
 

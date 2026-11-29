@@ -4,18 +4,25 @@
 #   ronin    ：SecurityRonin docx-mcp-server 0.7.4（支持修订；须 mcp<2）
 #   heurion  ：Heurion 的 MCP 服务（本地进程，来源规则开启，见 heurion_bridge.mts），做完后导出 Word
 # 每个任务一次独立对话（像医生逐条提要求），任务依次在同一份稿件上做；模型与调用方式与线上相同（deepseek-flash、temperature 0、默认开深度思考）。
-# 第二组任务（--taskset b）给外部工具组加两个文献工具（Europe PMC 检索、取摘要），Heurion 用它自己的文献工具。
+# 第二组与对抗组任务（--taskset b / c）给外部工具组配备与 Heurion 对等的文献检索、摘要（2400 字）、开放获取全文（oa_fulltext）与 DOI 核验（doi_lookup）工具。
 # MCP 服务器自带的使用说明放进系统提示（与真实客户端一致）。
 # 用法：DEEPSEEK_API_KEY=... python3 run_agent.py <skill|gongrzhe|ronin|heurion> [编号 ...] [--taskset a|b] [--workers 4] [--max-turns 30] [--doctor]
 #   环境变量：DOCX_SKILL_DIR（docx 技能目录）、BENCH_ENV（虚拟环境所在目录，默认 <ROOT>/env）、HEURION_PLATFORM_DIR（apps/platform）
-import json, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request
+import json, os, re, shutil, ssl, subprocess, sys, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(__file__))
 import score
 from mcp_client import MCP
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATASET = os.path.normpath(os.path.join(ROOT, '..', 'dataset'))
+USE_OUT = os.path.isdir(os.path.join(ROOT, 'out'))
+CORPUS_DIR = os.path.join(ROOT, 'out') if USE_OUT else os.path.join(DATASET, 'corpus')
 ENV = os.environ.get('BENCH_ENV', os.path.join(ROOT, 'env'))
+
+
+def run_out_dir(cid, arm_dir):
+    return os.path.join(ROOT, 'out', cid, 'runs', arm_dir) if USE_OUT else os.path.join(DATASET, 'runs', cid, arm_dir)
 UPSTREAM = os.environ.get('DEEPSEEK_UPSTREAM_URL', 'https://api.deepseek.com/anthropic/v1/messages')
 SKILL_DIR = os.environ.get('DOCX_SKILL_DIR', '')
 PLATFORM = os.environ.get('HEURION_PLATFORM_DIR', os.path.normpath(os.path.join(ROOT, '..', '..', 'apps', 'platform')))
@@ -23,12 +30,30 @@ BRIDGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'heurion_bridg
 SERVERS = {'gongrzhe': [os.path.join(ENV, 'gongrzhe/bin/word_mcp_server')], 'ronin': [os.path.join(ENV, 'ronin/bin/docx-mcp-server')]}
 
 
+def _make_ssl_ctx():
+    ctx = ssl.create_default_context()
+    if not ssl.get_default_verify_paths().cafile or not ctx.cert_store_stats().get('x509_ca'):
+        for ca in (
+            os.environ.get('SSL_CERT_FILE'),
+            '/etc/ssl/cert.pem',
+            '/opt/homebrew/etc/ca-certificates/cert.pem',
+            '/opt/homebrew/etc/openssl@3/cert.pem',
+        ):
+            if ca and os.path.exists(ca):
+                ctx.load_verify_locations(cafile=ca)
+                break
+    return ctx
+
+
+_SSL_CTX = _make_ssl_ctx()
+
+
 def ask(model, system, messages, tools):
     body = json.dumps({'model': model, 'max_tokens': 16000, 'temperature': 0, 'system': system, 'messages': messages, 'tools': tools}).encode()
     for attempt in range(4):
         try:
             req = urllib.request.Request(UPSTREAM, body, {'Content-Type': 'application/json', 'x-api-key': os.environ['DEEPSEEK_API_KEY'], 'anthropic-version': '2023-06-01'})
-            return json.loads(urllib.request.urlopen(req, timeout=600).read())
+            return json.loads(urllib.request.urlopen(req, timeout=600, context=_SSL_CTX).read())
         except Exception:
             if attempt == 3:
                 raise
@@ -85,19 +110,204 @@ def run_shell(work, cmd, timeout=180):
     return (out[:12000] + ('\n…（输出过长已截断）' if len(out) > 12000 else '')) or f'(exit {p.returncode})', p.returncode != 0
 
 
+def _http_get(url, timeout=30):
+    return subprocess.run(['curl', '-sS', '-m', str(timeout), url], capture_output=True).stdout
+
+
 def epmc(query, n=5):
     q = urllib.parse.quote(query)
-    raw = subprocess.run(['curl', '-sS', '-m', '40', f'https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&resultType=core&pageSize={n}&query={q}'], capture_output=True).stdout
+    raw = _http_get(f'https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&resultType=core&pageSize={n}&query={q}', 40)
     try:
         rs = json.loads(raw)['resultList']['result']
     except Exception:
         return '检索失败'
     out = []
     for r in rs:
-        ab = re.sub(r'<[^>]+>', ' ', r.get('abstractText', ''))[:1500]
+        ab = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', r.get('abstractText', ''))).strip()[:2400]
         journal = r.get('journalTitle', '') or r.get('journalInfo', {}).get('journal', {}).get('title', '')
         out.append(f"- {r.get('authorString', '')[:120]} {r.get('title', '')} {journal} {r.get('pubYear', '')}. DOI: {r.get('doi', '-')} PMID: {r.get('pmid', '-')}\n  摘要：{ab}")
     return '\n'.join(out) or '没有结果'
+
+
+def _strip_xml_tags(raw):
+    return re.sub(r'<[^>]+>', '', raw)
+
+
+def _remove_xml_element(raw, tag_name):
+    return re.sub(rf'<{tag_name}\b[^>]*>[\s\S]*?</{tag_name}\s*>', '', raw, flags=re.I)
+
+
+def extract_from_pmc_xml(xml_raw):
+    """从 PMC 开放获取 JATS XML 提取正文、表格（带表头切片）与图注（与 Heurion fulltext.ts 对等）。"""
+    parts = []
+    tm = re.search(r'<article-title\b[^>]*>([\s\S]*?)</article-title>', xml_raw, re.I)
+    if tm:
+        title = re.sub(r'\s+', ' ', _strip_xml_tags(tm.group(1))).strip()
+        if title:
+            parts.append(title)
+    am = re.search(r'<abstract\b[^>]*>([\s\S]*?)</abstract>', xml_raw, re.I)
+    if am:
+        abst = re.sub(r'\s+', ' ', _strip_xml_tags(am.group(1))).strip()
+        if abst:
+            parts.append(f'Abstract: {abst}')
+
+    bm = re.search(r'<body\b[^>]*>([\s\S]*?)</body>', xml_raw, re.I)
+    body = bm.group(1) if bm else xml_raw
+    clean_body = _remove_xml_element(_remove_xml_element(body, 'table-wrap'), 'fig')
+    for pm in re.finditer(r'<p\b[^>]*>([\s\S]*?)</p>', clean_body, re.I):
+        pt = re.sub(r'\s+', ' ', _strip_xml_tags(pm.group(1))).strip()
+        if len(pt) >= 40:
+            parts.append(pt)
+
+    for twm in re.finditer(r'<table-wrap\b[^>]*>([\s\S]*?)</table-wrap>', xml_raw, re.I):
+        tw = twm.group(1)
+        lm = re.search(r'<label>([\s\S]*?)</label>', tw, re.I)
+        cm = re.search(r'<caption>([\s\S]*?)</caption>', tw, re.I)
+        label = _strip_xml_tags(lm.group(1)).strip() if lm else 'Table'
+        caption = re.sub(r'\s+', ' ', _strip_xml_tags(cm.group(1))).strip() if cm else ''
+        rows = []
+        for trm in re.finditer(r'<tr\b[^>]*>([\s\S]*?)</tr>', tw, re.I):
+            cells = [re.sub(r'\s+', ' ', _strip_xml_tags(cm2.group(1))).strip() for cm2 in re.finditer(r'<(?:th|td)\b[^>]*>([\s\S]*?)</(?:th|td)>', trm.group(1), re.I)]
+            if cells:
+                rows.append(' | '.join(cells))
+        if rows:
+            hdr_n = min(2, len(rows))
+            hdr = '\n'.join(rows[:hdr_n])
+            data_rows = rows[hdr_n:]
+            if len(data_rows) <= 6:
+                parts.append(f'[{label}: {caption}]\n' + '\n'.join(rows))
+            else:
+                for i in range(0, len(data_rows), 5):
+                    part_num = i // 5 + 1
+                    batch = data_rows[i:i + 5]
+                    parts.append(f'[{label} (Part {part_num}): {caption}]\n{hdr}\n' + '\n'.join(batch))
+
+    for figm in re.finditer(r'<fig\b[^>]*>([\s\S]*?)</fig>', xml_raw, re.I):
+        fig = figm.group(1)
+        lm = re.search(r'<label>([\s\S]*?)</label>', fig, re.I)
+        cm = re.search(r'<caption>([\s\S]*?)</caption>', fig, re.I)
+        label = _strip_xml_tags(lm.group(1)).strip() if lm else 'Figure'
+        caption = re.sub(r'\s+', ' ', _strip_xml_tags(cm.group(1))).strip() if cm else ''
+        if caption:
+            parts.append(f'[{label}: {caption}]')
+
+    return '\n\n'.join(parts)
+
+
+_STOP = set('about above after again also among and are been before being both but can could did does during each even from further had has have having here into its itself just like many more most much must not only other over same should since some such than that their them then there these they this those through thus under until very was were what when where which while who whom will with within without would study studies patients participants trial trials data showed shown found reported results compared group groups treatment'.split())
+
+
+def _words(s):
+    return {w[:6] for w in re.findall(r'[a-z][a-z0-9-]{3,}', s.lower()) if w not in _STOP}
+
+
+def _numbers(s):
+    s = re.sub(r'(\d)·(\d)', r'\1.\2', s)
+    return {n for n in re.findall(r'\d+(?:\.\d+)?', s) if not re.match(r'^(19|20)\d\d$', n)}
+
+
+def relevant_passages(text, sentence, max_chars=4000, max_passages=6):
+    """全文里与查询句最相关的段落（数字命中 +3、实词词干 +1，与 Heurion relevantPassages 一致）。"""
+    body = re.split(r'\n\s*(?:REFERENCES|References|Bibliography)\s*\n', text, maxsplit=1)[0]
+    raw_paras = re.split(r'\n\s*\n|\n(?=[A-Z][^\n|]{0,80}\n)', body)
+    paras = []
+    for p in raw_paras:
+        if ' | ' in p and '\n' in p:
+            p2 = '\n'.join(l.strip() for l in p.split('\n') if l.strip())
+        else:
+            p2 = re.sub(r'\s+', ' ', p).strip()
+        if len(p2) >= 50:
+            paras.append(p2)
+    sw, sn = _words(sentence), _numbers(sentence)
+    if not sw and not sn:
+        return []
+    scored = []
+    for i, p in enumerate(paras):
+        pw, pn = _words(p), _numbers(p)
+        sc = 3 * sum(1 for n in sn if n in pn) + sum(1 for w in sw if w in pw)
+        if sc >= 3:
+            scored.append((sc, -i, p))
+    scored.sort(reverse=True)
+    out, used = [], 0
+    for _, _, p in scored:
+        if len(out) >= max_passages:
+            break
+        piece = (p[:900] + '…') if len(p) > 900 else p
+        if used + len(piece) > max_chars:
+            continue
+        out.append(piece)
+        used += len(piece)
+    return out
+
+
+_FT_CACHE = {}
+
+
+def fetch_oa_fulltext(doi, query=''):
+    norm = re.sub(r'^https?://(?:dx\.)?doi\.org/', '', doi.strip(), flags=re.I)
+    if not norm:
+        return json.dumps({'error': 'bad_doi', 'message': 'DOI 为空'}), True
+    key = norm.lower()
+    if key not in _FT_CACHE:
+        found = None
+        try:
+            conv = json.loads(_http_get(f'https://pmc.ncbi.nlm.nih.gov/tools/idconv/api/v1/articles/?ids={urllib.parse.quote(norm)}&format=json&tool=heurion2', 20) or b'{}')
+            pmcid = (conv.get('records') or [{}])[0].get('pmcid')
+            if pmcid:
+                meta = None
+                for v in range(1, 6):
+                    raw_m = _http_get(f'https://pmc-oa-opendata.s3.amazonaws.com/metadata/{pmcid}.{v}.json', 20)
+                    if not raw_m or raw_m.lstrip().startswith(b'<'):
+                        break
+                    try:
+                        meta = json.loads(raw_m)
+                    except Exception:
+                        break
+                if meta and meta.get('is_pmc_openaccess'):
+                    text = ''
+                    if meta.get('xml_url'):
+                        xml_path = meta['xml_url'].replace('s3://pmc-oa-opendata/', '').split('?')[0]
+                        xml_raw = _http_get(f'https://pmc-oa-opendata.s3.amazonaws.com/{xml_path}', 35).decode('utf-8', 'ignore')
+                        if '<article' in xml_raw:
+                            text = extract_from_pmc_xml(xml_raw)
+                    if len(text) <= 200 and meta.get('text_url'):
+                        txt_path = meta['text_url'].replace('s3://pmc-oa-opendata/', '').split('?')[0]
+                        text = _http_get(f'https://pmc-oa-opendata.s3.amazonaws.com/{txt_path}', 30).decode('utf-8', 'ignore')
+                    if len(text) > 200:
+                        found = {'source': 'pmc', 'url': f'https://pmc.ncbi.nlm.nih.gov/articles/{pmcid}/', 'license': meta.get('license_code'), 'text': text[:400000]}
+                if not found:
+                    epmc_xml = _http_get(f'https://www.ebi.ac.uk/europepmc/webservices/rest/{pmcid}/fullTextXML', 35).decode('utf-8', 'ignore')
+                    if '<article' in epmc_xml:
+                        text = extract_from_pmc_xml(epmc_xml)
+                        if len(text) > 200:
+                            found = {'source': 'europepmc', 'url': f'https://europepmc.org/article/PMC/{pmcid}', 'license': None, 'text': text[:400000]}
+        except Exception:
+            found = None
+        _FT_CACHE[key] = found
+    full = _FT_CACHE[key]
+    if not full:
+        return json.dumps({'error': 'no_open_fulltext', 'message': f'DOI {norm} 没有可用的开放获取全文', 'hint': '只能依据摘要；没有开放全文时如实说明，不要凭记忆补。'}, ensure_ascii=False), True
+    passages = relevant_passages(full['text'], query, 4000, 6) if query else [full['text'][:3000]]
+    return json.dumps({'source': full['source'], 'url': full['url'], 'license': full['license'], 'length': len(full['text']), 'passages': passages}, ensure_ascii=False), False
+
+
+def doi_lookup(doi):
+    norm = re.sub(r'^https?://(?:dx\.)?doi\.org/', '', doi.strip(), flags=re.I)
+    if not norm:
+        return json.dumps({'found': False, 'doi': norm}), False
+    try:
+        raw = _http_get(f'https://api.crossref.org/works/{urllib.parse.quote(norm)}', 20)
+        d = json.loads(raw).get('message') or {}
+        if not d.get('DOI'):
+            return json.dumps({'found': False, 'doi': norm}), False
+        authors = [f"{a.get('family', '')} {a.get('given', '')}".strip() for a in (d.get('author') or [])[:6]]
+        yr = ((d.get('published-print') or d.get('published-online') or d.get('created') or {}).get('date-parts') or [[None]])[0][0]
+        return json.dumps({
+            'found': True, 'doi': d.get('DOI'), 'title': (d.get('title') or [''])[0],
+            'journal': (d.get('container-title') or [''])[0], 'year': yr, 'authors': authors,
+        }, ensure_ascii=False), False
+    except Exception:
+        return json.dumps({'found': False, 'doi': norm}), False
 
 
 LIT_TOOLS = [
@@ -105,14 +315,24 @@ LIT_TOOLS = [
      'input_schema': {'type': 'object', 'properties': {'query': {'type': 'string'}}, 'required': ['query']}},
     {'name': 'fetch_abstract', 'description': 'Fetch the record and abstract of a paper by DOI or PMID.',
      'input_schema': {'type': 'object', 'properties': {'id': {'type': 'string', 'description': 'DOI or PMID'}}, 'required': ['id']}},
+    {'name': 'oa_fulltext', 'description': '读一篇文献的开放获取全文（PMC 开放获取）。给 query 时只返回与之最相关的几段，不给时返回开头一段与全文长度。摘要里找不到需要的数字或细节时用；没有开放全文时如实说明，不要凭记忆补。',
+     'input_schema': {'type': 'object', 'properties': {'doi': {'type': 'string'}, 'query': {'type': 'string', 'description': '要找的内容（论断原句或关键词）'}}, 'required': ['doi']}},
+    {'name': 'doi_lookup', 'description': '按 DOI 查 Crossref 元数据，核实文献是否存在。',
+     'input_schema': {'type': 'object', 'properties': {'doi': {'type': 'string'}}, 'required': ['doi']}},
 ]
 
 
 def lit_tool(name, args):
     if name == 'literature_search':
-        return epmc(args.get('query', ''))
-    x = args.get('id', '').strip()
-    return epmc(f'DOI:"{x}"' if x.startswith('10.') else f'EXT_ID:{x}', 1)
+        return epmc(args.get('query', '')), False
+    if name == 'fetch_abstract':
+        x = args.get('id', '').strip()
+        return epmc(f'DOI:"{x}"' if x.startswith('10.') else f'EXT_ID:{x}', 1), False
+    if name == 'oa_fulltext':
+        return fetch_oa_fulltext(args.get('doi', ''), args.get('query', ''))
+    if name == 'doi_lookup':
+        return doi_lookup(args.get('doi', ''))
+    return f'未知文献工具：{name}', True
 
 
 BASH_TOOL = {'name': 'bash', 'description': 'Run a shell command in the working directory (macOS, bash). Python 3, unzip/zip, pandoc and the docx skill scripts under ./skill are available. No network.',
@@ -148,8 +368,8 @@ def run_task(arm, model, work, t, fname, max_turns, mcp=None, tools=None, lit=Fa
             break
         results = []
         for u in uses:
-            if u['name'] in ('literature_search', 'fetch_abstract') and arm != 'heurion':
-                out, err = lit_tool(u['name'], u['input']), False
+            if u['name'] in ('literature_search', 'fetch_abstract', 'oa_fulltext', 'doi_lookup') and arm != 'heurion':
+                out, err = lit_tool(u['name'], u['input'])
             elif arm == 'skill':
                 out, err = run_shell(work, u['input'].get('command', ''))
             else:
@@ -166,9 +386,10 @@ def run_task(arm, model, work, t, fname, max_turns, mcp=None, tools=None, lit=Fa
 
 
 def run_case(arm, cid, model, max_turns, taskset='a', doctor=False):
-    case = os.path.join(ROOT, 'out', cid)
+    case = os.path.join(CORPUS_DIR, cid)
     # --doctor：模拟医生确认修订决定卡，结果另存 heurion-doc[-b]，不覆盖原来的结果
-    out = os.path.join(case, 'runs', arm + ('-doc' if doctor else '') + ('' if taskset == 'a' else '-' + taskset))
+    arm_dir = arm + ('-doc' if doctor else '') + ('' if taskset == 'a' else '-' + taskset)
+    out = run_out_dir(cid, arm_dir)
     work = os.path.join(out, 'work')
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(work)
@@ -228,21 +449,35 @@ def run_case(arm, cid, model, max_turns, taskset='a', doctor=False):
         score.apply_doctor(sc, log)
     json.dump(dict(arm=arm, model=model, log=log), open(os.path.join(out, 'log.json'), 'w'), ensure_ascii=False, indent=1)
     json.dump(sc, open(os.path.join(out, 'score.json'), 'w'), ensure_ascii=False, indent=1)
-    shutil.rmtree(os.path.join(work, 'skill'), ignore_errors=True)
+    if USE_OUT:
+        shutil.rmtree(os.path.join(work, 'skill'), ignore_errors=True)
+    else:
+        shutil.rmtree(work, ignore_errors=True)
+    errs = [f"{l['task']}:{l['error'][:80]}" for l in log if l.get('error')]
     print(cid, arm + ('-doc' if doctor else ''), taskset, 'broken' if 'broken' in sc else f"edits {sc['human_edits_kept']} comments {sc['comments_kept']} flat {sc['citation_fields']['flattened_to_text']} "
           f"dropped {sc['citation_fields']['dropped']} collateral {sc['collateral']['changed']} tasks {sc['tasks_done']}",
-          'out_tok', sum(l.get('usage', {}).get('output_tokens', 0) for l in log), flush=True)
+          'out_tok', sum(l.get('usage', {}).get('output_tokens', 0) for l in log),
+          ('ERRORS ' + '; '.join(errs) if errs else ''), flush=True)
 
 
 if __name__ == '__main__':
     arm = sys.argv[1]
     assert arm in ('skill', 'gongrzhe', 'ronin', 'heurion')
+    if not os.environ.get('DEEPSEEK_API_KEY'):
+        raise SystemExit('请先设置环境变量 DEEPSEEK_API_KEY')
     if arm == 'skill':
         assert SKILL_DIR and os.path.exists(os.path.join(SKILL_DIR, 'SKILL.md')), '设置 DOCX_SKILL_DIR 指向 docx 技能目录'
+    if arm in SERVERS and not os.path.exists(SERVERS[arm][0]):
+        pkg = 'docx-mcp-server==0.7.4 "mcp<2"' if arm == 'ronin' else 'office-word-mcp-server==1.1.11'
+        raise SystemExit(
+            f'未找到 {arm} MCP 可执行文件：{SERVERS[arm][0]}\n'
+            f'请先安装虚拟环境（或通过 BENCH_ENV 指定已有 env 目录）：\n'
+            f'  python3 -m venv "{os.path.join(ENV, arm)}" && "{os.path.join(ENV, arm, "bin", "pip")}" install {pkg}'
+        )
     argv = sys.argv[2:]
     opt = lambda k, d: argv[argv.index(k) + 1] if k in argv else d
     model, workers, max_turns, taskset = opt('--model', 'deepseek-flash'), int(opt('--workers', '4')), int(opt('--max-turns', '30')), opt('--taskset', 'a')
-    ids = [a for a in argv if re.fullmatch(r'[QP]\d\d', a)] or sorted(d for d in os.listdir(os.path.join(ROOT, 'out')) if re.fullmatch(r'[QP]\d\d', d))
+    ids = [a for a in argv if re.fullmatch(r'[QP]\d\d', a)] or sorted(d for d in os.listdir(CORPUS_DIR) if re.fullmatch(r'[QP]\d\d', d))
 
     def safe(c):
         try:

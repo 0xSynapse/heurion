@@ -51,6 +51,7 @@ export interface ReviewPackage {
   intro?: string[]
   sections: ReviewSection[]
 }
+export type ReferenceKey = Record<string, unknown>
 export interface ReviewFile { name: string; mime: string; bytes: Uint8Array }
 
 const KEY = /^[A-Za-z0-9_.-]{1,80}$/
@@ -122,16 +123,29 @@ export function validatePackage(raw: unknown, fileNames: Set<string>): ReviewPac
   return { title: str(p.title, 200, '标题'), ...(p.intro ? { intro: strs(p.intro, 4000, '说明') } : {}), sections }
 }
 
-/** 上传请求体：{ package, files: { 文件名: { mime, b64 } } } */
-export function parseUpload(body: unknown): { pkg: ReviewPackage; files: ReviewFile[] } {
-  const b = (body ?? {}) as { package?: unknown; files?: Record<string, { mime?: unknown; b64?: unknown }> }
+export function validateReferenceKey(raw: unknown): ReferenceKey {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new ReviewError('bad_reference_key', '参考对照表应为 JSON 对象')
+  }
+  const serialized = JSON.stringify(raw)
+  if (serialized.length > 10_000_000) {
+    throw new ReviewError('bad_reference_key', '参考对照表过大（上限 10 MB）')
+  }
+  return raw as ReferenceKey
+}
+
+/** 上传请求体：{ package, files: { 文件名: { mime, b64 } }, reference_key? } */
+export function parseUpload(body: unknown): { pkg: ReviewPackage; files: ReviewFile[]; referenceKey?: ReferenceKey } {
+  const b = (body ?? {}) as { package?: unknown; files?: Record<string, { mime?: unknown; b64?: unknown }>; reference_key?: unknown; key?: unknown }
   const files: ReviewFile[] = Object.entries(b.files ?? {}).map(([name, f]) => {
     if (!FILE.test(name)) throw new ReviewError('bad_package', `附件名「${name}」不合法`)
     if (typeof f?.b64 !== 'string') throw new ReviewError('bad_package', `附件 ${name} 没有内容`)
     const mime = typeof f.mime === 'string' && /^[\w.+-]+\/[\w.+-]+$/.test(f.mime) ? f.mime : 'application/octet-stream'
     return { name, mime, bytes: new Uint8Array(Buffer.from(f.b64, 'base64')) }
   })
-  return { pkg: validatePackage(b.package, new Set(files.map(f => f.name))), files }
+  const rawKey = b.reference_key !== undefined ? b.reference_key : b.key
+  const referenceKey = rawKey !== undefined && rawKey !== null ? validateReferenceKey(rawKey) : undefined
+  return { pkg: validatePackage(b.package, new Set(files.map(f => f.name))), files, ...(referenceKey !== undefined ? { referenceKey } : {}) }
 }
 
 /** 找到题目里的某个问题 */
@@ -144,13 +158,14 @@ function findQuestion(pkg: ReviewPackage, answerKey: string): ReviewQuestion | n
   return null
 }
 
-/** 校验一条答案（键是「题目键.问题键」）；value 为 null 表示清除。 */
+/** 校验一条答案（键是「题目键.问题键」）；value 为 null、空串或纯空白串表示清除。 */
 export function validateAnswer(pkg: ReviewPackage, key: unknown, value: unknown): { key: string; value: string | null } {
   if (typeof key !== 'string') throw new ReviewError('bad_answer', '答案缺少题目')
   const q = findQuestion(pkg, key)
   if (!q) throw new ReviewError('bad_answer', `没有这道题：${key}`)
   if (value === null || value === '') return { key, value: null }
   if (typeof value !== 'string' || value.length > 4000) throw new ReviewError('bad_answer', '答案过长')
+  if (value.trim() === '') return { key, value: null }
   if (q.type === 'choice' && !q.options!.includes(value)) throw new ReviewError('bad_answer', `「${value}」不是这道题的选项`)
   return { key, value }
 }
@@ -165,13 +180,133 @@ export function progress(pkg: ReviewPackage, answers: Record<string, string>): {
       if (q.optional) continue
       if (q.when && !q.when.values.includes(answers[`${it.key}.${q.when.key}`] ?? '')) continue
       t.total++
-      if (answers[`${it.key}.${q.key}`]) t.answered++
+      if (answers[`${it.key}.${q.key}`]?.trim()) t.answered++
     }
     bySection[s.id] = t
     answered += t.answered
     total += t.total
   }
   return { answered, total, bySection }
+}
+
+export interface ExpertReviewExportEntry {
+  id: string
+  title: string
+  created_at: string
+  updated_at: string
+  pkg: ReviewPackage
+  answers: Array<{ key: string; value: string; updated_at: string }>
+  reference_key?: ReferenceKey | null
+}
+
+function lookupReference(refKey: ReferenceKey | null | undefined, itemKey: string): Record<string, unknown> | null {
+  if (!refKey) return null
+  const direct = refKey[itemKey]
+  const nested = refKey.items && typeof refKey.items === 'object' && !Array.isArray(refKey.items)
+    ? (refKey.items as Record<string, unknown>)[itemKey]
+    : undefined
+  const hit = direct !== undefined ? direct : nested
+  if (hit === undefined || hit === null) return null
+  return typeof hit === 'object' && !Array.isArray(hit) ? hit as Record<string, unknown> : { value: hit }
+}
+
+function extractRefFields(ref: Record<string, unknown> | null) {
+  const strOrEmpty = (v: unknown): string => v == null ? '' : typeof v === 'string' ? v : JSON.stringify(v)
+  return {
+    ref_arm: strOrEmpty(ref?.arm),
+    ref_case: strOrEmpty(ref?.case ?? ref?.paper),
+    ref_task: strOrEmpty(ref?.task),
+    ref_kind: strOrEmpty(ref?.kind ?? ref?.category ?? ref?.rule),
+    ref_verdict: strOrEmpty(ref?.script_verdict ?? ref?.verdict ?? ref?.script ?? ref?.silent ?? ref?.reason),
+    ref_raw_json: ref ? JSON.stringify(ref) : '',
+  }
+}
+
+/** 管理员导出 JSON（支持单份或汇总全部审阅，默认拼接后台参考对照表）。 */
+export function exportReviewsJson(entries: ExpertReviewExportEntry[], includeKey = true) {
+  let answersCount = 0
+  const reviews = entries.map(e => {
+    answersCount += e.answers.length
+    const ansMap = new Map(e.answers.map(a => [a.key, a]))
+    const rows = []
+    for (const s of e.pkg.sections) {
+      for (const it of s.items) {
+        const ref = includeKey ? extractRefFields(lookupReference(e.reference_key, it.key)) : null
+        for (const q of it.questions) {
+          const hit = ansMap.get(`${it.key}.${q.key}`)
+          rows.push({
+            review_id: e.id,
+            review_title: e.title,
+            section_id: s.id,
+            section_title: s.title,
+            item_key: it.key,
+            item_title: it.title ?? '',
+            question_key: q.key,
+            question_label: q.label,
+            question_type: q.type,
+            answer: hit?.value ?? '',
+            answered_at: hit?.updated_at ?? '',
+            ...(ref ?? {}),
+          })
+        }
+      }
+    }
+    const ansRecord = Object.fromEntries(e.answers.map(a => [a.key, a.value]))
+    return {
+      id: e.id,
+      title: e.title,
+      created_at: e.created_at,
+      updated_at: e.updated_at,
+      progress: progress(e.pkg, ansRecord),
+      has_reference_key: e.reference_key != null,
+      ...(includeKey ? { reference_key: e.reference_key ?? null } : {}),
+      package: e.pkg,
+      answers: e.answers,
+      rows,
+    }
+  })
+  return {
+    exported_at: new Date().toISOString(),
+    reviews_count: entries.length,
+    answers_count: answersCount,
+    include_key: includeKey,
+    reviews,
+  }
+}
+
+const csvCell = (v: unknown): string => {
+  const s = v == null ? '' : String(v)
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+}
+
+/**
+ * 管理员导出 CSV（UTF-8 BOM，Excel / SPSS / R 可直接读）：
+ * 每道问题一行，支持多份汇总及自动拼接后台参考对照列（ref_arm / ref_case / ref_task / ref_kind / ref_verdict / ref_raw_json）。
+ */
+export function exportReviewsCsv(entries: ExpertReviewExportEntry[], includeKey = true): string {
+  const header = [
+    'review_id', 'review_title', 'section_id', 'section_title',
+    'item_key', 'item_title', 'question_key', 'question_label', 'answer', 'answered_at',
+    ...(includeKey ? ['ref_arm', 'ref_case', 'ref_task', 'ref_kind', 'ref_verdict', 'ref_raw_json'] : []),
+  ]
+  const lines = [header.map(csvCell).join(',')]
+  for (const e of entries) {
+    const ansMap = new Map(e.answers.map(a => [a.key, a]))
+    for (const s of e.pkg.sections) {
+      for (const it of s.items) {
+        const ref = includeKey ? extractRefFields(lookupReference(e.reference_key, it.key)) : null
+        for (const q of it.questions) {
+          const hit = ansMap.get(`${it.key}.${q.key}`)
+          const cells: unknown[] = [
+            e.id, e.title, s.id, s.title, it.key, it.title ?? '', q.key, q.label, hit?.value ?? '', hit?.updated_at ?? '',
+            ...(ref ? [ref.ref_arm, ref.ref_case, ref.ref_task, ref.ref_kind, ref.ref_verdict, ref.ref_raw_json] : []),
+          ]
+          lines.push(cells.map(csvCell).join(','))
+        }
+      }
+    }
+  }
+  return '\uFEFF' + lines.join('\r\n') + '\r\n'
 }
 
 export const newReviewToken = () => randomBytes(24).toString('base64url')

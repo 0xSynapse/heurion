@@ -5,10 +5,14 @@ AI 修改临床论文时，写入不能降低内容的来源等级，且只能�
 | 路径 | 内容 |
 |---|---|
 | `OUTLINE.md` | 论文大纲：各章要点、讨论、局限 |
+| `FORMATIVE_STUDY.md` | 「形成性研究」一节初稿（问卷 `N = 59` + 访谈，导出设计约束 D1–D4） |
+| `FORMAL_MODEL.md` | 「威胁模型、来源等级模型与形式化保证」初稿（§3–§4，含 P1–P4 证明草图） |
 | `SYSTEM_DESIGN.md` | 「系统设计」一节初稿（只讲逻辑，不写代码位置） |
+| `EVALUATION.md` | 「测量研究与系统评估」初稿（§6–§7，汇总三组 30 篇实验结果与残余缺口） |
 | `corpus/README.md` | 测试稿怎么生成、每份测试稿包含什么、评分口径 |
 | `corpus/scripts/` | 生成、运行、评分、汇总、核验的全部脚本（见下） |
 | `dataset/` | 测试稿、全文、各组运行结果、汇总与核验 |
+| `results/survey_summary.md` | 形成性研究问卷去重统计摘要（`N = 59`） |
 | `results/final_table.md` | 结果总表（与 `dataset/results/final_table.md` 相同） |
 
 ## dataset/

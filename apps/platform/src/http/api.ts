@@ -60,7 +60,7 @@ import { registerMailCalendarRoutes } from './routes/mail-calendar.ts'
 import { registerResearchRoutes } from './routes/research.ts'
 import { registerPublicToolsApi } from './routes/public-tools-api.ts'
 import { SURVEY_ID, SURVEY_VERSION, SurveyError, exportCsv, exportJson, validateSubmission, type SurveyResponseRow } from '../survey/clinician-survey.ts'
-import { ReviewError, hashReviewToken, newReviewToken, parseUpload as parseReviewUpload, progress as reviewProgress, validateAnswer as validateReviewAnswer, type ReviewPackage } from '../review/expert-review.ts'
+import { ReviewError, exportReviewsCsv, exportReviewsJson, hashReviewToken, newReviewToken, parseUpload as parseReviewUpload, progress as reviewProgress, validateAnswer as validateReviewAnswer, validateReferenceKey, type ExpertReviewExportEntry, type ReferenceKey, type ReviewPackage } from '../review/expert-review.ts'
 import type { MemoryEvolution } from '../memory/evolve.ts'
 import { MemoryError, type MemoryService } from '../memory/service.ts'
 import { SkillTrainingService } from '../memory/skill-trainer.ts'
@@ -1727,8 +1727,8 @@ export function buildApi(deps: ApiDeps): Hono<{ Variables: { user: string } }> {
       : c.json({ filename: `${SURVEY_ID}-${date}.json`, mime: 'application/json', count: rows.length, content: JSON.stringify(exportJson(rows), null, 2) })
   })
 
-  // 管理员：专家审阅页——上传题目包（新建时返回只显示一次的私密链接；带 id 则替换题目，链接与答案不变）、列表、导出答案。
-  // 只能由管理员本人操作：AI 的进程内调用一律拒绝（题目包含未公开的测试稿，链接等同于访问凭据）
+  // 管理员：专家审阅页——上传题目包（新建时返回只显示一次的私密链接；带 id 则替换题目，链接与答案不变；可随包或单独存入参考对照表）、列表、汇总导出、查看答案。
+  // 只能由管理员本人操作：AI 的进程内调用一律拒绝（题目包含未公开的测试稿与参考对照表，链接等同于访问凭据）
   app.post('/api/admin/expert-reviews', async c => {
     if (viaByReq.get(c.req.raw)) return c.json({ error: '只能由管理员本人上传', code: 'human_only' }, 403)
     const text = await c.req.text()
@@ -1736,30 +1736,95 @@ export function buildApi(deps: ApiDeps): Hono<{ Variables: { user: string } }> {
     let body: { id?: unknown }
     try { body = JSON.parse(text) } catch { return c.json({ error: '提交格式不对', code: 'bad_request' }, 400) }
     try {
-      const { pkg, files } = parseReviewUpload(body)
+      const { pkg, files, referenceKey } = parseReviewUpload(body)
       if (typeof body.id === 'string') {
         if (!store.getExpertReview(body.id)) return c.json({ error: '没有这份审阅', code: 'not_found' }, 404)
-        store.putExpertReview({ id: body.id, title: pkg.title, pkg, files, by: c.get('user') })
-        audit(c, 'expert_review.update', { target: body.id, detail: `${pkg.title}，${files.length} 个附件` })
-        return c.json({ id: body.id, replaced: true })
+        store.putExpertReview({ id: body.id, title: pkg.title, pkg, files, ...(referenceKey !== undefined ? { referenceKey } : {}), by: c.get('user') })
+        const updated = store.getExpertReview(body.id)
+        audit(c, 'expert_review.update', { target: body.id, detail: `${pkg.title}，${files.length} 个附件${referenceKey !== undefined ? '（含参考对照表）' : ''}` })
+        return c.json({ id: body.id, replaced: true, has_reference_key: updated?.reference_key !== null })
       }
       const token = newReviewToken()
-      const id = store.putExpertReview({ tokenHash: hashReviewToken(token), title: pkg.title, pkg, files, by: c.get('user') })
-      audit(c, 'expert_review.create', { target: id, detail: `${pkg.title}，${files.length} 个附件` })
-      return c.json({ id, token, path: `/review/${token}` })
+      const id = store.putExpertReview({ tokenHash: hashReviewToken(token), title: pkg.title, pkg, files, ...(referenceKey !== undefined ? { referenceKey } : {}), by: c.get('user') })
+      audit(c, 'expert_review.create', { target: id, detail: `${pkg.title}，${files.length} 个附件${referenceKey !== undefined ? '（含参考对照表）' : ''}` })
+      return c.json({ id, token, path: `/review/${token}`, has_reference_key: referenceKey !== undefined })
     } catch (err) {
       if (err instanceof ReviewError) return c.json({ error: err.message, code: err.code }, 400)
       throw err
     }
   })
-  app.get('/api/admin/expert-reviews', c => c.json(store.listExpertReviews()))
+  app.put('/api/admin/expert-reviews/:id/reference-key', async c => {
+    if (viaByReq.get(c.req.raw)) return c.json({ error: '只能由管理员本人设置参考对照表', code: 'human_only' }, 403)
+    const id = c.req.param('id')
+    if (!store.getExpertReview(id)) return c.json({ error: '没有这份审阅', code: 'not_found' }, 404)
+    const text = await c.req.text()
+    if (text.length > 15_000_000) return c.json({ error: '参考对照表过大', code: 'too_large' }, 413)
+    let body: unknown
+    try { body = JSON.parse(text) } catch { return c.json({ error: '提交格式不对', code: 'bad_request' }, 400) }
+    const rawKey = body && typeof body === 'object' && !Array.isArray(body) && 'reference_key' in body
+      ? (body as { reference_key: unknown }).reference_key
+      : body
+    try {
+      const validated = rawKey === null ? null : validateReferenceKey(rawKey)
+      store.setExpertReviewReferenceKey(id, validated)
+      audit(c, 'expert_review.set_reference_key', { target: id, detail: validated ? `${Object.keys(validated).length} 条对照键` : '已清空' })
+      return c.json({ id, has_reference_key: validated !== null, keys: validated ? Object.keys(validated).length : 0 })
+    } catch (err) {
+      if (err instanceof ReviewError) return c.json({ error: err.message, code: err.code }, 400)
+      throw err
+    }
+  })
+  app.get('/api/admin/expert-reviews', c => {
+    const list = store.listExpertReviews().map(item => {
+      const full = store.getExpertReview(item.id)
+      const answers = full ? Object.fromEntries(store.expertReviewAnswers(item.id).map(a => [a.key, a.value])) : {}
+      const prog = full ? reviewProgress(full.pkg as ReviewPackage, answers) : { answered: 0, total: 0, bySection: {} }
+      return { ...item, progress: prog }
+    })
+    return c.json(list)
+  })
+  app.get('/api/admin/expert-reviews/export', c => {
+    const format = c.req.query('format') === 'csv' ? 'csv' : 'json'
+    const id = c.req.query('id')?.trim() || undefined
+    const includeKey = c.req.query('include_key') !== '0'
+    const ids = id ? [id] : store.listExpertReviews().map(r => r.id)
+    const entries: ExpertReviewExportEntry[] = []
+    for (const rid of ids) {
+      const r = store.getExpertReview(rid)
+      if (!r) return c.json({ error: '没有这份审阅', code: 'not_found' }, 404)
+      entries.push({
+        id: r.id,
+        title: r.title,
+        created_at: r.created_at,
+        updated_at: r.updated_at,
+        pkg: r.pkg as ReviewPackage,
+        answers: store.expertReviewAnswers(r.id),
+        reference_key: r.reference_key as ReferenceKey | null,
+      })
+    }
+    const totalAnswers = entries.reduce((sum, e) => sum + e.answers.length, 0)
+    const date = new Date().toISOString().slice(0, 10)
+    const tag = id ? id.slice(0, 8) : 'all'
+    audit(c, 'expert_review.export', { target: id ?? 'all', detail: `${format}，${entries.length} 份，${totalAnswers} 条答案` })
+    return format === 'csv'
+      ? c.json({ filename: `expert-review-${tag}-${date}.csv`, mime: 'text/csv;charset=utf-8', reviews_count: entries.length, count: totalAnswers, content: exportReviewsCsv(entries, includeKey) })
+      : c.json({ filename: `expert-review-${tag}-${date}.json`, mime: 'application/json', reviews_count: entries.length, count: totalAnswers, content: JSON.stringify(exportReviewsJson(entries, includeKey), null, 2) })
+  })
   app.get('/api/admin/expert-reviews/:id/answers', c => {
     const r = store.getExpertReview(c.req.param('id'))
     if (!r) return c.json({ error: '没有这份审阅', code: 'not_found' }, 404)
     const rows = store.expertReviewAnswers(r.id)
     audit(c, 'expert_review.export', { target: r.id, detail: `${rows.length} 条答案` })
     const answers = Object.fromEntries(rows.map(a => [a.key, a.value]))
-    return c.json({ id: r.id, title: r.title, updated_at: r.updated_at, progress: reviewProgress(r.pkg as ReviewPackage, answers), answers: rows })
+    return c.json({
+      id: r.id,
+      title: r.title,
+      updated_at: r.updated_at,
+      progress: reviewProgress(r.pkg as ReviewPackage, answers),
+      has_reference_key: r.reference_key !== null,
+      reference_key: r.reference_key,
+      answers: rows,
+    })
   })
 
   // 管理员：本实例停用记忆（同时删除所有用户的记忆）
