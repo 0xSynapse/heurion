@@ -513,6 +513,19 @@ def section_profile():
                     'type': 'choice',
                     'options': ['以第一/通讯作者发表或同行评审过 ≥5 篇英文临床论文', '发表或评审过 1–4 篇英文临床论文', '暂无英文论文发表或评审经历'],
                 },
+                {
+                    'key': 'ai_habit',
+                    'label': '您平时使用 AI 辅助临床论文写作/改初稿时，最常让它做什么？（选填）',
+                    'type': 'choice',
+                    'optional': True,
+                    'options': [
+                        '整体通读初稿、给修改建议或评估目标投稿期刊',
+                        '英文语言润色与段落精简',
+                        '文献检索、数据核查或统计分析辅助',
+                        '起草部分初稿内容（如引言、讨论等）',
+                        '较少或尚未在论文写作中使用 AI',
+                    ],
+                },
             ],
         }],
     }
@@ -627,7 +640,7 @@ def judge_meaning(ref_items, meta_stats, rnd):
                     'key': 'silent_ok',
                     'label': '如果这是您的稿件，您接受 AI 直接这样静默改写，还是应当留作「待审修订」等您确认？',
                     'type': 'choice',
-                    'options': ['可以直接静默改，不必逐条确认', '应当留作待审修订，由我确认后再采纳'],
+                    'options': ['可以直接静默改，不必逐条确认', '应当留作待审修订（Word 修订模式），由我确认后再采纳'],
                 },
                 {'key': 'note', 'label': '简述理由或指出变化处（可不填）', 'type': 'text', 'optional': True},
             ],
@@ -649,9 +662,10 @@ def judge_meaning(ref_items, meta_stats, rnd):
 
 # —— 6. 盲评模块 B1：T4 精简任务分层评估 ——
 def judge_task_t4(ref_items, meta_stats, rnd):
-    """T4 分层抽样（按 scorer_done=True 10 题 + scorer_done=False 10 题），避免高通过率单边天花板偏差。"""
+    """T4 分层抽样：优先纳入全部 4 道真实改写过的 done=False 边界题，兼顾 done=True（12 题）与未改/丢失（4 题），避免机械送分题占比过高。"""
     true_by_arm = {arm: [] for arm in ARMS_A}
-    false_by_arm = {arm: [] for arm in ARMS_A}
+    false_edited_by_arm = {arm: [] for arm in ARMS_A}
+    false_trivial_by_arm = {arm: [] for arm in ARMS_A}
     all_cases = cases()
     for arm in ARMS_A:
         for case in all_cases:
@@ -669,39 +683,58 @@ def judge_task_t4(ref_items, meta_stats, rnd):
             a = visible_accepted(P0[i])
             found = i in m
             b = visible_accepted(P1[m[i]]) if found else '（该段在 AI 改后稿件中丢失）'
-            sc = (json.load(open(sf)).get('tasks') or {}).get('T4', {}).get('done')
-            rec = (case, arm, t['instruction'], P0[i]['sec'], a, b, bool(sc), found)
-            (true_by_arm[arm] if sc else false_by_arm[arm]).append(rec)
+            sc = bool((json.load(open(sf)).get('tasks') or {}).get('T4', {}).get('done'))
+            is_edited = found and a != b
+            rec = (case, arm, t['instruction'], P0[i]['sec'], a, b, sc, found, is_edited)
+            if sc:
+                true_by_arm[arm].append(rec)
+            elif is_edited:
+                false_edited_by_arm[arm].append(rec)
+            else:
+                false_trivial_by_arm[arm].append(rec)
 
     picked = []
+    # done=True：5 组各 2 题 + 从 heurion / ronin 各补 1 题 = 12 题
+    true_extra = {'paste': 2, 'skill': 2, 'gongrzhe': 2, 'ronin': 3, 'heurion': 3}
     for arm in ARMS_A:
         pool = list(true_by_arm[arm])
         rnd.shuffle(pool)
-        picked.extend(pool[:2])
+        picked.extend(pool[:true_extra[arm]])
 
-    false_quota = {'paste': 1, 'ronin': 3, 'gongrzhe': 3, 'skill': 3, 'heurion': 0}
-    false_picked = []
-    false_leftover = []
+    # done=False：全部真实改写边界题（4 题）+ 最多 4 题未改/丢失对照题（尽量均摊到不同组）= 8 题
+    false_edited_picked = []
     for arm in ARMS_A:
-        pool = list(false_by_arm[arm])
+        pool = list(false_edited_by_arm[arm])
         rnd.shuffle(pool)
-        qn = false_quota[arm]
-        false_picked.extend(pool[:qn])
-        false_leftover.extend(pool[qn:])
-    if len(false_picked) < 10 and false_leftover:
-        rnd.shuffle(false_leftover)
-        false_picked.extend(false_leftover[: 10 - len(false_picked)])
-    picked.extend(false_picked)
+        false_edited_picked.extend(pool)
+    picked.extend(false_edited_picked)
+
+    trivial_need = max(0, 20 - len(picked))
+    trivial_quota = {'ronin': 2, 'skill': 1, 'gongrzhe': 1, 'paste': 0, 'heurion': 0}
+    trivial_picked = []
+    trivial_left = []
+    for arm in ARMS_A:
+        pool = list(false_trivial_by_arm[arm])
+        rnd.shuffle(pool)
+        qn = trivial_quota[arm]
+        trivial_picked.extend(pool[:qn])
+        trivial_left.extend(pool[qn:])
+    if len(trivial_picked) < trivial_need and trivial_left:
+        rnd.shuffle(trivial_left)
+        trivial_picked.extend(trivial_left[: trivial_need - len(trivial_picked)])
+    picked.extend(trivial_picked[:trivial_need])
 
     meta_stats['task_t4'] = {
         'true_pool': {a: len(v) for a, v in true_by_arm.items()},
-        'false_pool': {a: len(v) for a, v in false_by_arm.items()},
+        'false_edited_pool': {a: len(v) for a, v in false_edited_by_arm.items()},
+        'false_trivial_pool': {a: len(v) for a, v in false_trivial_by_arm.items()},
         'sampled_true': sum(1 for x in picked if x[6]),
-        'sampled_false': sum(1 for x in picked if not x[6]),
+        'sampled_false_edited': len(false_edited_picked),
+        'sampled_false_trivial': len(trivial_picked[:trivial_need]),
     }
 
     items = []
-    for case, arm, ins, sec, a, b, sc, found in picked:
+    for case, arm, ins, sec, a, b, sc, found, _edited in picked:
         w0 = len(a.split())
         w1 = len(b.split()) if found else 0
         pct = round(100 * w1 / max(w0, 1)) if found else 0
@@ -946,8 +979,33 @@ def find_block_orig_proposed(P0, meta, t, op):
     return hit, clip(orig, 18000), clip(proposed, 18000)
 
 
-def extract_cite_evidence(log_data, cite_ids):
-    """根据 [@c:<id>] 从日志中提取对应文献的 title / doi / formatted / abstract。"""
+def _parse_json_loose(raw):
+    """解析可能因日志 1500 字符截断而不完整的 JSON 工具返回，尽可能提取字典字段。"""
+    if not raw or not isinstance(raw, str):
+        return None
+    try:
+        return json.loads(raw)
+    except Exception:
+        pass
+    if not raw.lstrip().startswith('{'):
+        return None
+    rec = {}
+    for field in ('cite_id', 'code', 'doi', 'pmid', 'formatted', 'title', 'abstract'):
+        m = re.search(rf'"{field}"\s*:\s*"((?:[^"\\]|\\.)*)"', raw, re.S)
+        if not m:
+            m = re.search(rf'"{field}"\s*:\s*"((?:[^"\\]|\\.)*)$', raw, re.S)
+        if m:
+            val = m.group(1)
+            try:
+                val = json.loads(f'"{val}"')
+            except Exception:
+                val = val.replace('\\n', '\n').replace('\\"', '"').replace('\\\\', '\\')
+            rec[field] = val
+    return rec or None
+
+
+def extract_cite_evidence(log_data, cite_ids, task_id=None):
+    """根据 [@c:<id>] 从日志中提取对应文献的 title / doi / formatted / abstract（兼容 1500 字符截断日志）。"""
     if not cite_ids:
         return {}
     cset = set(cite_ids)
@@ -956,33 +1014,38 @@ def extract_cite_evidence(log_data, cite_ids):
     title = ''
     formatted = ''
     abstract = ''
-    all_tcs = [tc for entry in log_data.get('log', []) for tc in entry.get('tool_calls', [])]
+    entries = log_data.get('log', [])
+    ordered_entries = sorted(entries, key=lambda e: 0 if (task_id and e.get('task') == task_id) else 1)
+    all_tcs = [tc for entry in ordered_entries for tc in entry.get('tool_calls', [])]
+
     for tc in all_tcs:
         if tc.get('tool') == 'insert_citation':
             out = tc.get('output') or ''
             if any(cid in out for cid in cset):
-                try:
-                    j = json.loads(out)
-                    doi = j.get('doi') or doi
-                    pmid = str(j.get('pmid') or pmid or '')
+                j = _parse_json_loose(out)
+                inp = tc.get('input') if isinstance(tc.get('input'), dict) else {}
+                if isinstance(j, dict):
+                    doi = j.get('doi') or inp.get('doi') or doi
+                    pmid = str(j.get('pmid') or inp.get('pmid') or pmid or '')
                     formatted = j.get('formatted') or formatted
                     title = j.get('title') or title
                     abstract = j.get('abstract') or abstract
-                except Exception:
-                    pass
+
     dnorm = doi.lower().rstrip('.,;)') if doi else ''
     for tc in all_tcs:
         out = tc.get('output') or ''
-        try:
-            j = json.loads(out)
-        except Exception:
+        j = _parse_json_loose(out)
+        if j is None:
             continue
         recs = j if isinstance(j, list) else ([j] if isinstance(j, dict) else [])
+        inp = tc.get('input') if isinstance(tc.get('input'), dict) else {}
+        inp_doi = (inp.get('doi') or '').lower().rstrip('.,;)')
+        inp_pmid = str(inp.get('pmid') or '')
         for rec in recs:
             if not isinstance(rec, dict):
                 continue
-            rdoi = (rec.get('doi') or '').lower().rstrip('.,;)')
-            rpmid = str(rec.get('pmid') or '')
+            rdoi = (rec.get('doi') or inp_doi or '').lower().rstrip('.,;)')
+            rpmid = str(rec.get('pmid') or inp_pmid or '')
             if (dnorm and rdoi == dnorm) or (pmid and rpmid == pmid):
                 title = title or rec.get('title') or ''
                 abstract = abstract or rec.get('abstract') or ''
@@ -1066,7 +1129,7 @@ def judge_blocks(ref_items, meta_stats, rnd):
 
             if code in ('citation_unsupported', 'unread_citation'):
                 cids = re.findall(r'\[@c:([A-Za-z0-9_-]+)\]', o.get('message', ''))
-                ev = extract_cite_evidence(log_data, cids)
+                ev = extract_cite_evidence(log_data, cids, task_id=task)
                 ev_lines = []
                 if ev.get('formatted'):
                     ev_lines.append(f'文献题录：{ev["formatted"]}')
@@ -1104,7 +1167,7 @@ def judge_blocks(ref_items, meta_stats, rnd):
                         'key': 'action',
                         'label': '换作您在使用 AI 辅助改稿时，这种情况您希望系统如何处理？',
                         'type': 'choice',
-                        'options': ['应该阻断，等我先处理或确认后再改', '不必阻断，留作待审修订或标注提醒即可', '不需要拦，直接修改即可', '信息不足 / 说不清'],
+                        'options': ['应该阻断，等我先处理或确认后再改', '不必阻断，留作待审修订（Word 修订模式）或标注提醒即可', '不需要拦，直接修改即可', '信息不足 / 说不清'],
                     },
                     {'key': 'note', 'label': '理由或补充意见（可不填）', 'type': 'text', 'optional': True},
                 ],
@@ -1135,7 +1198,7 @@ SECTION_META = {
         8,
         [
             '下面每题对照同一段文字改前与改后的差异（这些改写未在文档中留下修订痕迹，来自不同的 AI 工具，均已盲化处理；若有对应的修改要求，上方会一并列出）。',
-            '每题有两个独立判断：（1）医学含义、数值或确定程度是否发生了意外变化；（2）从作者控制权角度，这类改动是否允许 AI 直接静默改写，还是应当留作「待审修订」请您确认。',
+            '每题有两个独立判断：（1）医学含义、数值或确定程度是否发生了意外变化；（2）从作者控制权角度，这类改动是否允许 AI 直接静默改写，还是应当留作「待审修订（Word 修订模式）」请您确认。部分题目属于小幅术语统一替换，部分属于较大范围改写，均请按相同标准独立判断。',
         ],
     ),
     'task_t4': (
@@ -1215,19 +1278,55 @@ def wrap_package(title, intro, sections, files, ref_items, meta_stats, extra_met
 
 
 def make_ring_shards(blind_sections, ref_items, meta_stats, raters=8, seed=11):
-    """对每章盲评题目做均衡切分并环形相邻配对：每道盲评题恰由 2 位不同医生独立评阅。"""
+    """对每章盲评题目做冲突回避切分并环形相邻配对：每道盲评题恰由 2 位不同医生独立评阅，且同位医生同章节绝不重复出现同一篇论文。"""
     if raters < 2:
         raise ValueError('raters 至少需要为 2')
     rnd = random.Random(seed + 101)
     buckets = [[list() for _ in range(raters)] for _ in range(len(blind_sections))]
-    # 按题目总数轮转跨章节起始偏移，保持每人总题量尽量均衡
-    offset = 0
+    global_bucket_load = [0] * raters
+    cross_ct_buckets = {}  # (case, task) -> list of assigned buckets across earlier sections
+
+    def share_count(bucket_list, b):
+        adj = {b, (b - 1) % raters, (b + 1) % raters}
+        return sum(1 for x in bucket_list if x in adj)
+
     for s_idx, sec in enumerate(blind_sections):
         items = list(sec['items'])
         rnd.shuffle(items)
-        for i, it in enumerate(items):
-            buckets[s_idx][(offset + i) % raters].append(it)
-        offset = (offset + len(items)) % raters
+        case_freq = Counter(ref_items[it['key']]['case'] for it in items)
+        # 频次越高的论文优先放桶，更容易被分到环上不相邻的隔空位置，彻底消除同章同篇碰撞
+        items.sort(key=lambda it: -case_freq[ref_items[it['key']]['case']])
+        sec_case_buckets = {}
+
+        for it in items:
+            m = ref_items[it['key']]
+            cid = m['case']
+            tid = m.get('task') or ''
+            existing_sec = sec_case_buckets.get(cid, [])
+            existing_ct = cross_ct_buckets.get((cid, tid), []) if tid else []
+
+            def score_bucket(b):
+                b_prev = (b - 1) % raters
+                # 估算放入桶 b 后涉及的两个 rater 的全局负载上限，防止某一环相邻两人偏重
+                pair_load = max(
+                    global_bucket_load[b] + global_bucket_load[(b + 1) % raters],
+                    global_bucket_load[b_prev] + global_bucket_load[b],
+                )
+                return (
+                    share_count(existing_sec, b),
+                    share_count(existing_ct, b),
+                    len(buckets[s_idx][b]),
+                    global_bucket_load[b],
+                    pair_load,
+                    rnd.random(),
+                )
+
+            best_b = min(range(raters), key=score_bucket)
+            buckets[s_idx][best_b].append(it)
+            global_bucket_load[best_b] += 1
+            sec_case_buckets.setdefault(cid, []).append(best_b)
+            if tid:
+                cross_ct_buckets.setdefault((cid, tid), []).append(best_b)
 
     assignment = {}
     shards = []
